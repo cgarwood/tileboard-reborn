@@ -146,6 +146,7 @@ Overlays are drawn on top of the slides. The clock, the current weather and the 
 | `weather` | Top right | `full`, `hidden` | Shows `weather_entity`, or the overlay's own `entity`. Tap it to jump to the weather slides |
 | `alerts` | Top left | `full`, `hidden` | One badge per active [weather alert](weather-alerts.md). Tap one for details |
 | `next_event` | Top left | `full`, `compact`, `hidden` | The next calendar event(s). Not shown by default. See [Next event](#next-event) |
+| `now_playing` | Bottom left | `full`, `compact`, `hidden` | What a media player is playing. Not shown by default. See [Now playing](#now-playing) |
 
 An overlay that doesn't have a `compact` mode is shown in full when asked for `compact`.
 
@@ -173,7 +174,7 @@ Each entry takes:
 | `mode` | `full` (default), `compact` or `hidden`: how it's shown when the slide doesn't ask for something else. A `hidden` overlay can still be shown by a slide's request. |
 | `visibility` | Conditions for showing it, the same as [widget visibility](widgets/index.md#visibility). While they fail, the overlay is hidden whatever the slide asks for. |
 | `id` | A name for slide requests to use instead of the type, to target one of two overlays of the same type |
-| `entity` | For `weather`: the weather entity to show, instead of `weather_entity`. For `next_event`: the calendar to look in. |
+| `entity` | For `weather`: the weather entity to show, instead of `weather_entity`. For `next_event`: the calendar to look in. For `now_playing`: the media player. |
 
 The regions are:
 
@@ -264,6 +265,29 @@ screensaver:
     - type: next_event
       days: 1            # today only
       count: 2
+```
+
+### Now playing
+
+`now_playing` shows the album art, title and artist of what's playing on a `media_player` entity, or on this tablet's own [Sendspin](sendspin.md) player when no `entity` is given. It's only shown while something is playing, and takes no space otherwise. Sendspin announcements show the announcement text instead.
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | this tablet's Sendspin player | The `media_player` entity to follow |
+| `paused` | `false` | Keep showing it while paused, with a pause icon |
+| `artwork` | `true` | Show the album art |
+
+`compact` puts the title and artist on one line with small artwork. The overlay is at most 400px wide, so in landscape it fits beside the full-size clock. On a narrow portrait screen it runs into the full-size clock, so use a compact clock or another region there:
+
+```yaml
+screensaver:
+  overlays:
+    - type: clock
+    - type: weather
+    - type: alerts
+    - type: now_playing
+      entity: media_player.living_room
+      region: top-left
 ```
 
 ## Backgrounds

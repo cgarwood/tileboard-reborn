@@ -169,3 +169,11 @@ export interface NextEventOverlayConfig extends ScreensaverOverlayConfig {
   /** Include all-day events. Default true. */
   all_day?: boolean;
 }
+
+/** `type: now_playing`: what a media player (or this tablet's Sendspin player) is playing. */
+export interface NowPlayingOverlayConfig extends ScreensaverOverlayConfig {
+  /** Keep showing while paused. Default false: shown only while playing. */
+  paused?: boolean;
+  /** Show the album art. Default true. */
+  artwork?: boolean;
+}
