@@ -42,7 +42,7 @@ Each `menus` entry adds a slide showing that day's menu with every section and i
 
 The slide follows the same rules as the widget for choosing between today's and tomorrow's menu, and is left out when that day has no menu.
 
-A `menus` entry can also take `background`, which overrides `backgrounds.menu` for that slide. See [Backgrounds](#backgrounds).
+A `menus` entry can also take `background`, which overrides `backgrounds.menu` for that slide. See [Backgrounds](#backgrounds). It can also take `overlays`, to shrink or hide the clock and weather while its slide shows. See [Overlays](#overlays).
 
 ## Custom Slides
 
@@ -62,6 +62,7 @@ Each `custom_slides` entry adds a slide you design yourself, for things like a j
 | `background` | Background image, overriding `backgrounds.custom`. See [Backgrounds](#backgrounds). |
 | `visibility` | Conditions for showing the slide, the same as [widget visibility](widgets/index.md#visibility) |
 | `duration` | Seconds on screen. Defaults to twice `slide_duration`, like the other info slides. |
+| `overlays` | Modes for the clock and weather while the slide shows, e.g. `{ clock: compact }`. See [Overlays](#overlays). |
 
 `header`, `icon`, `title`, `text` and `footer` each take plain text, a state map (`{ state: value, ..., default: value }`) or a `{{ template }}`, the same as [widget templates](widgets/index.md). A template can use `state`, `attributes`, `entity('sensor.other').state` and `states`, and any JavaScript, which is handy for tidying up scraped sensor text.
 
@@ -124,6 +125,118 @@ screensaver:
 To use a custom font in a slide, load it with [`resources`](resources.md#custom-fonts).
 
 The slide centres its content, leaving room at the bottom for the clock. It draws the same dark gradient and background image as the other slides. To replace those, set `background` on `.your-class.custom-slide`.
+
+The screensaver measures the clock, weather and alerts drawn over the slides and publishes the space they take as CSS variables. They follow the slide's [overlay modes](#overlays), so a hidden clock leaves `0px`. Use them in `css` to keep your own layout clear of them. Each one is the distance from the screen edge to the far side of that area, plus a small gap, or `0px` when nothing is there:
+
+| Variable | Space taken by |
+|---|---|
+| `--screensaver-inset-top` / `--screensaver-inset-bottom` | The overlays centred at the top / bottom edge (the clock is at the bottom) |
+| `--screensaver-corner-top` / `--screensaver-corner-bottom` | The taller of the two corners on that edge (weather and alerts are in the top corners) |
+| `--screensaver-inset-left` / `--screensaver-inset-right` | The overlays at the middle of the left / right edge |
+
+`--screensaver-clock-space` still works as another name for `--screensaver-inset-bottom`, but it will be removed in a later release.
+
+## Overlays
+
+The clock, the current weather and the weather alert badges are drawn on top of the slides:
+
+| Overlay | Where | Modes | Notes |
+|---|---|---|---|
+| `clock` | Bottom centre | `full`, `compact`, `hidden` | `compact` is a single line with the time only, about a third of the size |
+| `weather` | Top right | `full`, `hidden` | Shows `weather_entity`, or the overlay's own `entity`. Tap it to jump to the weather slides |
+| `alerts` | Top left | `full`, `hidden` | One badge per active [weather alert](weather-alerts.md). Tap one for details |
+
+An overlay that doesn't have a `compact` mode is shown in full when asked for `compact`.
+
+### Choosing and placing overlays
+
+To move overlays, change their mode or leave some out, list them under `overlays`. The list replaces the defaults, so include every overlay you want; `overlays: []` shows none. This is the default list:
+
+```yaml
+screensaver:
+  overlays:
+    - type: clock
+      region: bottom-center
+    - type: weather
+      region: top-right
+    - type: alerts
+      region: top-left
+```
+
+Each entry takes:
+
+| Option | Description |
+|---|---|
+| `type` | **Required.** `clock`, `weather` or `alerts` |
+| `region` | Where on the screen it goes. Defaults to the type's place in the table above. See below. |
+| `mode` | `full` (default), `compact` or `hidden`: how it's shown when the slide doesn't ask for something else. A `hidden` overlay can still be shown by a slide's request. |
+| `visibility` | Conditions for showing it, the same as [widget visibility](widgets/index.md#visibility). While they fail, the overlay is hidden whatever the slide asks for. |
+| `id` | A name for slide requests to use instead of the type, to target one of two overlays of the same type |
+| `entity` | For `weather`: the weather entity to show, instead of `weather_entity` |
+
+The regions are:
+
+```
+top-left        top-center        top-right
+middle-left                       middle-right
+bottom-left     bottom-center     bottom-right
+```
+
+Several overlays in one region are stacked in list order: side by side in `top-center` and `bottom-center`, one above the other everywhere else. Slides move their content clear of the top and bottom centre regions. Nothing keeps overlays in different regions apart, so check that a corner overlay doesn't run into a wide one in the centre on a narrow screen. Slide content isn't moved for the middle regions; they're meant for small items at the screen's sides.
+
+For example, a small clock at the top, the weather on the left, and the big clock only on photos, with an outdoor weather display at night:
+
+```yaml
+screensaver:
+  overlays:
+    - type: clock
+      region: top-center
+      mode: compact
+    - type: clock
+      id: big_clock
+      mode: hidden
+    - type: weather
+      region: top-left
+    - type: weather
+      region: bottom-right
+      entity: weather.backyard
+      visibility:
+        conditions:
+          - entity: sun.sun
+            state: below_horizon
+  slide_overlays:
+    image: { big_clock: full }
+```
+
+### Slide requests
+
+Slides can ask for an overlay to be compact or hidden while they're showing. The overlays fade to their new mode along with the slide, and the slide's content moves to use the space. Some slides do this by default:
+
+| Slide | Default request |
+|---|---|
+| Menu | `clock: compact`, so more of the menu fits |
+| Current conditions | `weather: hidden`, since the slide shows the same thing |
+
+These defaults only ever shrink an overlay. They never show one your `overlays` list hides.
+
+Change these, or add your own, with `slide_overlays` for every slide of a kind (`image`, `weather`, `calendar`, `menu` or `custom`), and `overlays` on a single menu or custom slide. A slide's own `overlays` win over `slide_overlays`, which wins over the overlay's `mode` and the defaults. Requests are keyed by overlay type (`clock`), or by `id` to target one overlay; an `id` request wins over a type request:
+
+```yaml
+screensaver:
+  slide_overlays:
+    calendar: { clock: compact }
+    menu: { clock: full }          # undo the default
+  menus:
+    - entity: sensor.sunnyside_menu_lunch_today
+      overlays:
+        clock: hidden
+  custom_slides:
+    - entity: sensor.joke_of_the_day
+      text: '{{ state }}'
+      overlays:
+        clock: compact
+        weather: hidden
+```
 
 ## Backgrounds
 

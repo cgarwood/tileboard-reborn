@@ -76,8 +76,8 @@ async function refit() {
 
 watch(() => props.menu, refit, { deep: true });
 
-// The root's content box shrinks when the clock space (its bottom padding)
-// changes, as well as on screen resize, so watching it covers both.
+// The root's content box shrinks when the overlay insets (its padding)
+// change, as well as on screen resize, so watching it covers both.
 let observer: ResizeObserver | null = null;
 onMounted(() => {
   observer = new ResizeObserver(() => void refit());
@@ -88,6 +88,11 @@ onUnmounted(() => observer?.disconnect());
 </script>
 
 <style lang="scss" scoped>
+@use '../../css/screensaver' as *;
+
+// Padding at the top, and at the bottom when no overlay is there.
+$edge: clamp(16px, 5vh, 40px);
+
 .menu-slide {
   position: absolute;
   inset: 0;
@@ -100,7 +105,7 @@ onUnmounted(() => observer?.disconnect());
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: clamp(16px, 5vh, 40px) 40px var(--screensaver-clock-space, 30vh);
+  @include clear-overlays($top: $edge, $bottom: $edge, $sides: 40px);
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   pointer-events: none;
   user-select: none;
@@ -177,8 +182,7 @@ onUnmounted(() => observer?.disconnect());
 // Portrait: two columns are too narrow, so stack every section; the fit steps handle height.
 :root.layout--portrait {
   .menu-slide {
-    padding-left: 24px;
-    padding-right: 24px;
+    @include clear-overlays($top: $edge, $bottom: $edge, $sides: 24px);
   }
 
   .menu-slide__sections--grid {

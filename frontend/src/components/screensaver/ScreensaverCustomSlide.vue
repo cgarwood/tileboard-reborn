@@ -59,6 +59,8 @@ onUnmounted(() => styleEl?.remove());
 </script>
 
 <style lang="scss" scoped>
+@use '../../css/screensaver' as *;
+
 .custom-slide {
   position: absolute;
   inset: 0;
@@ -77,7 +79,7 @@ onUnmounted(() => styleEl?.remove());
     align-items: center;
     justify-content: center;
     gap: 16px;
-    padding: 40px 10vw var(--screensaver-clock-space, 30vh);
+    @include clear-overlays($top: 40px, $bottom: 40px, $sides: 10vw);
     text-align: center;
   }
 
@@ -86,7 +88,7 @@ onUnmounted(() => styleEl?.remove());
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 40px 40px var(--screensaver-clock-space, 30vh);
+    @include clear-overlays($top: 40px, $bottom: 40px, $sides: 40px);
   }
 
   &__watermark {

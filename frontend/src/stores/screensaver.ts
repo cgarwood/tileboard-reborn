@@ -15,6 +15,9 @@ export const useScreensaverStore = defineStore('screensaver', () => {
   const menus = ref<ScreensaverConfig['menus']>([]);
   const customSlides = ref<NonNullable<ScreensaverConfig['custom_slides']>>([]);
   const backgrounds = ref<NonNullable<ScreensaverConfig['backgrounds']>>({});
+  const slideOverlays = ref<NonNullable<ScreensaverConfig['slide_overlays']>>({});
+  /** The configured overlays, or null for the default set. */
+  const overlays = ref<ScreensaverConfig['overlays'] | null>(null);
 
   let timeoutSeconds = 0;
   let timerId: ReturnType<typeof setTimeout> | null = null;
@@ -27,6 +30,8 @@ export const useScreensaverStore = defineStore('screensaver', () => {
     menus.value = config.menus ?? [];
     customSlides.value = config.custom_slides ?? [];
     backgrounds.value = config.backgrounds ?? {};
+    slideOverlays.value = config.slide_overlays ?? {};
+    overlays.value = config.overlays ?? null;
 
     const haStore = useHomeAssistantStore();
     if (haStore.connected) {
@@ -101,6 +106,8 @@ export const useScreensaverStore = defineStore('screensaver', () => {
     menus,
     customSlides,
     backgrounds,
+    slideOverlays,
+    overlays,
     initialize,
     onActivity,
     dismiss,

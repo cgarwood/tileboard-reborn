@@ -1,0 +1,37 @@
+// Space reservation for screensaver slides. ScreensaverOverlay measures the
+// overlay regions and publishes their insets as CSS variables:
+//   --screensaver-inset-top / -bottom    the top-center / bottom-center region
+//   --screensaver-inset-left / -right    the middle-left / middle-right region
+//   --screensaver-corner-top / -bottom   the taller corner region on that edge
+// Each is the strip from the screen edge to the region's far side plus a gap,
+// or 0 when the region is empty.
+//
+// $top/$bottom/$sides are the slide's own minimum padding. Pass $corners: true
+// for full-width content that must also keep clear of the corner regions, and
+// $middle: true to keep clear of the middle-side regions (side panels on wide
+// screens; off by default, since a wide overlay there would squeeze the slide).
+@mixin clear-overlays($top: 0px, $bottom: 0px, $sides: 0px, $corners: false, $middle: false) {
+  @if $corners {
+    padding-top: max(
+      #{$top},
+      var(--screensaver-inset-top, 0px),
+      var(--screensaver-corner-top, 0px)
+    );
+    padding-bottom: max(
+      #{$bottom},
+      var(--screensaver-inset-bottom, 30vh),
+      var(--screensaver-corner-bottom, 0px)
+    );
+  } @else {
+    padding-top: max(#{$top}, var(--screensaver-inset-top, 0px));
+    // 30vh until the overlay has been measured.
+    padding-bottom: max(#{$bottom}, var(--screensaver-inset-bottom, 30vh));
+  }
+  @if $middle {
+    padding-left: max(#{$sides}, var(--screensaver-inset-left, 0px));
+    padding-right: max(#{$sides}, var(--screensaver-inset-right, 0px));
+  } @else {
+    padding-left: $sides;
+    padding-right: $sides;
+  }
+}

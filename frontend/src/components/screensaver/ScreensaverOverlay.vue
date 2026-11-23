@@ -1,10 +1,5 @@
 <template>
-  <div
-    ref="overlayEl"
-    class="screensaver-overlay"
-    :style="clockSpace ? { '--screensaver-clock-space': `${clockSpace}px` } : undefined"
-    @click="store.dismiss()"
-  >
+  <div ref="overlayEl" class="screensaver-overlay" :style="insetStyle" @click="store.dismiss()">
     <div
       class="screensaver-slides"
       @pointerdown="onPointerDown"
@@ -16,7 +11,7 @@
         :key="index"
         class="screensaver-slide"
         :class="{ 'screensaver-slide--active': index === currentSlide }"
-        :style="slideBackgroundStyle(backgroundFor(slide))"
+        :style="[slideBackgroundStyle(backgroundFor(slide)), slideInsetStyle(index)]"
       >
         <template v-if="isMounted(index)">
           <ScreensaverImageSlide v-if="slide.type === 'image'" :slide="slide" />
@@ -60,36 +55,33 @@
       </div>
     </div>
 
-    <div v-if="weatherStore.alerts.length" class="screensaver-alerts">
-      <q-badge
-        v-for="alert in weatherStore.alerts"
-        :key="alert.id"
-        class="weather-alert-badge"
-        :class="alertClass(alert.event)"
-        style="pointer-events: all; cursor: pointer"
-        @click.stop="openAlert(alert)"
-        >{{ alert.event }}</q-badge
-      >
-    </div>
-
     <div
-      v-if="store.weatherEntity"
-      class="screensaver-weather-btn"
-      :class="{ 'screensaver-weather-btn--clickable': weatherSlides.length > 0 }"
-      @click.stop="goToNearestWeatherSlide"
+      v-for="region in usedRegions"
+      :key="region"
+      :ref="(el) => setRegionEl(region, el as HTMLElement | null)"
+      class="screensaver-region"
+      :class="`screensaver-region--${region}`"
     >
-      <ScreensaverWeather :entity-id="store.weatherEntity" />
+      <Transition
+        v-for="overlay in overlaysByRegion[region]"
+        :key="overlay.key"
+        name="screensaver-overlay"
+      >
+        <component
+          :is="OVERLAY_TYPES[overlay.config.type]!.component"
+          v-if="overlayModes[overlay.key] !== 'hidden'"
+          :key="overlayModes[overlay.key]"
+          :config="overlay.config"
+          :mode="overlayModes[overlay.key]"
+        />
+      </Transition>
     </div>
-    <ScreensaverClock ref="clockCmp" />
-
-    <WeatherAlertDialog v-if="selectedAlert" :alert="selectedAlert" @hide="selectedAlert = null" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useScreensaverStore } from '../../stores/screensaver';
-import { useWeatherAlertsStore } from '../../stores/weather-alerts';
 import { useHomeAssistantStore } from '../../stores/home-assistant';
 import { useWeatherForecast } from '../../composables/useWeatherForecast';
 import { useCalendar } from '../../composables/useCalendar';
@@ -99,7 +91,7 @@ import { localDateStr } from '../../utils/formatters';
 import { WeatherEntityFeature } from '../../types/weather';
 import type { ForecastType } from '../../types/weather';
 import type { CalendarEvent } from '../../types/calendar';
-import type { Slide } from '../../types/screensaver';
+import type { OverlayMode, OverlayRegion, OverlayRequests, Slide } from '../../types/screensaver';
 import ScreensaverImageSlide from './ScreensaverImageSlide.vue';
 import ScreensaverCurrentConditionsSlide from './ScreensaverCurrentConditionsSlide.vue';
 import ScreensaverHourlyForecastSlide from './ScreensaverHourlyForecastSlide.vue';
@@ -114,45 +106,128 @@ import {
   slideBackgroundStyle,
   useSlideBackground,
 } from '../../composables/useSlideBackground';
-import ScreensaverClock from './ScreensaverClock.vue';
-import ScreensaverWeather from './ScreensaverWeather.vue';
-import WeatherAlertDialog from '../dialogs/WeatherAlertDialog.vue';
-import type { WeatherAlert } from '../../types/weather-alerts';
+import {
+  OVERLAY_REGIONS,
+  OVERLAY_TYPES,
+  placeOverlays,
+  overlayMode,
+  slideOverlayRequests,
+  type PlacedOverlay,
+} from '../../utils/screensaverOverlays';
+import { evaluateVisibility } from '../../composables/useVisibility';
+import { provideScreensaverContext } from '../../composables/useScreensaverContext';
 
 const store = useScreensaverStore();
-const weatherStore = useWeatherAlertsStore();
 const haStore = useHomeAssistantStore();
 
 const currentSlide = ref(0);
-const selectedAlert = ref<WeatherAlert | null>(null);
 
-// --- Clock space ---
-// Slides keep their content above the clock by padding their bottom with
-// --screensaver-clock-space. The clock is sized in px, so measure the strip it
-// covers (from its top edge to the bottom of the screen) rather than guessing in vh.
+// --- Overlays ---
+// Overlays (clock, weather, alerts) sit in named regions around the screen edges.
 
-const CLOCK_GAP = 16;
+const placedOverlays = computed(() => placeOverlays(store.overlays));
+
+const overlaysByRegion = computed(() => {
+  const byRegion: Partial<Record<OverlayRegion, PlacedOverlay[]>> = {};
+  for (const overlay of placedOverlays.value) (byRegion[overlay.region] ??= []).push(overlay);
+  return byRegion;
+});
+
+const usedRegions = computed(() => OVERLAY_REGIONS.filter((r) => overlaysByRegion.value[r]));
+
+// The active slide can ask for overlays to be compact or hidden (see
+// overlayMode for the rules). Failing `visibility` hides an overlay regardless. A mode change
+// cross-fades the overlay over the same 1s as the slides; the outgoing copy is
+// taken out of the layout at once, so the region measures its new size
+// straight away and slides re-fit only once.
+const overlayModes = computed(() => {
+  const slide = allSlides.value[currentSlide.value];
+  let own: OverlayRequests | undefined;
+  if (slide?.type === 'menu') own = menuConfigs[slide.index]?.overlays;
+  else if (slide?.type === 'custom') own = customConfigs[slide.index]?.overlays;
+  const requests = slideOverlayRequests(slide, store.slideOverlays, own);
+  const modes: Record<number, OverlayMode> = {};
+  for (const { key, config } of placedOverlays.value) {
+    modes[key] = evaluateVisibility(config.visibility, haStore.states)
+      ? overlayMode(config, requests)
+      : 'hidden';
+  }
+  return modes;
+});
+
+// --- Space reservation ---
+// Slides keep their content clear of the overlays by padding with the insets
+// published here. Overlays are sized in px, so measure the strip each region
+// covers (from the screen edge to its far side) rather than guessing in vh.
+// An empty region measures as 0.
+
+const INSET_GAP = 16;
 const overlayEl = ref<HTMLElement | null>(null);
-const clockCmp = ref<InstanceType<typeof ScreensaverClock> | null>(null);
-const clockSpace = ref(0);
-let clockObserver: ResizeObserver | null = null;
+const regionEls = new Map<OverlayRegion, HTMLElement>();
+const insets = ref<Record<string, number> | null>(null);
+let regionObserver: ResizeObserver | null = null;
 
-function measureClockSpace() {
-  const overlay = overlayEl.value;
-  const clock = clockCmp.value?.$el as HTMLElement | undefined;
-  if (!overlay || !clock) return;
-  const space = overlay.getBoundingClientRect().bottom - clock.getBoundingClientRect().top;
-  clockSpace.value = Math.ceil(space) + CLOCK_GAP;
+function setRegionEl(region: OverlayRegion, el: HTMLElement | null) {
+  const previous = regionEls.get(region);
+  if (previous === el) return;
+  if (previous) regionObserver?.unobserve(previous);
+  if (el) {
+    regionEls.set(region, el);
+    regionObserver?.observe(el);
+  } else {
+    regionEls.delete(region);
+  }
+}
+
+function measureInsets() {
+  const overlay = overlayEl.value?.getBoundingClientRect();
+  if (!overlay) return;
+  // Distance from the screen edge to the region's far side, plus a gap; 0 when it's empty.
+  const span = (region: OverlayRegion, distance: (r: DOMRect) => number) => {
+    const r = regionEls.get(region)?.getBoundingClientRect();
+    return r && r.width > 0 && r.height > 0 ? Math.ceil(distance(r)) + INSET_GAP : 0;
+  };
+  const top = (region: OverlayRegion) => span(region, (r) => r.bottom - overlay.top);
+  const bottom = (region: OverlayRegion) => span(region, (r) => overlay.bottom - r.top);
+  const left = (region: OverlayRegion) => span(region, (r) => r.right - overlay.left);
+  const right = (region: OverlayRegion) => span(region, (r) => overlay.right - r.left);
+  insets.value = {
+    'inset-top': top('top-center'),
+    'inset-bottom': bottom('bottom-center'),
+    'inset-left': left('middle-left'),
+    'inset-right': right('middle-right'),
+    'corner-top': Math.max(top('top-left'), top('top-right')),
+    'corner-bottom': Math.max(bottom('bottom-left'), bottom('bottom-right')),
+  };
+}
+
+// Unset until measured, so slides fall back to their defaults for the first frame.
+const insetStyle = computed(() => {
+  if (!insets.value) return undefined;
+  const style: Record<string, string> = {};
+  for (const [name, px] of Object.entries(insets.value)) style[`--screensaver-${name}`] = `${px}px`;
+  // Deprecated alias of --screensaver-inset-bottom, kept for custom slide CSS.
+  style['--screensaver-clock-space'] = `${insets.value['inset-bottom']}px`;
+  return style;
+});
+
+// The slide fading out keeps the insets it was laid out with, so it doesn't
+// re-fit around the next slide's overlay modes while it's still visible.
+const outgoingInsetStyle = ref<Record<string, string> | undefined>(undefined);
+
+function slideInsetStyle(index: number) {
+  return index === previousSlide.value && index !== currentSlide.value
+    ? outgoingInsetStyle.value
+    : undefined;
 }
 
 onMounted(() => {
-  clockObserver = new ResizeObserver(measureClockSpace);
-  if (overlayEl.value) clockObserver.observe(overlayEl.value);
-  const clock = clockCmp.value?.$el as HTMLElement | undefined;
-  if (clock) clockObserver.observe(clock);
+  regionObserver = new ResizeObserver(measureInsets);
+  if (overlayEl.value) regionObserver.observe(overlayEl.value);
+  regionEls.forEach((el) => regionObserver!.observe(el));
 });
 
-onUnmounted(() => clockObserver?.disconnect());
+onUnmounted(() => regionObserver?.disconnect());
 
 // --- Weather entity capability detection ---
 
@@ -370,6 +445,7 @@ function isMounted(index: number): boolean {
 }
 
 function goToSlide(index: number) {
+  outgoingInsetStyle.value = insetStyle.value;
   previousSlide.value = currentSlide.value;
   currentSlide.value =
     ((index % allSlides.value.length) + allSlides.value.length) % allSlides.value.length;
@@ -438,15 +514,10 @@ function goToNearestWeatherSlide() {
   scheduleNextSlide();
 }
 
-// --- Alerts ---
-
-function alertClass(event: string) {
-  return event.toLowerCase().replace(/\s+/g, '-');
-}
-
-function openAlert(alert: WeatherAlert) {
-  selectedAlert.value = alert;
-}
+provideScreensaverContext({
+  weatherSlideCount: computed(() => weatherSlides.value.length),
+  goToNearestWeatherSlide,
+});
 </script>
 
 <style lang="scss" scoped>
@@ -477,31 +548,78 @@ function openAlert(alert: WeatherAlert) {
   }
 }
 
-.screensaver-alerts {
+// Mode changes and hiding cross-fade. The leaving copy is taken out of the flow;
+// as an absolutely-positioned flex child it keeps the region's alignment.
+.screensaver-region > .screensaver-overlay-enter-active,
+.screensaver-region > .screensaver-overlay-leave-active {
+  transition: opacity 1s ease;
+}
+
+.screensaver-region > .screensaver-overlay-leave-active {
   position: absolute;
-  top: 24px;
-  left: 24px;
+}
+
+.screensaver-region > .screensaver-overlay-enter-from,
+.screensaver-region > .screensaver-overlay-leave-to {
+  opacity: 0;
+}
+
+// Each region is a flex stack that owns the screen-edge margins. Regions let
+// taps through to the slides; interactive overlays turn pointer events back on.
+.screensaver-region {
+  position: absolute;
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   gap: 16px;
-  user-select: none;
-}
+  pointer-events: none;
 
-.screensaver-weather-btn {
-  &--clickable {
-    cursor: pointer;
-    transition: opacity 0.2s;
-
-    &:hover {
-      opacity: 0.8;
-    }
+  &--top-left,
+  &--top-center,
+  &--top-right {
+    top: 24px;
   }
-}
 
-.weather-alert-badge {
-  font-size: 1.1em;
-  font-weight: 600;
-  padding: 4px 12px;
-  text-shadow: 1px 1px 1px rgba(0, 0, 0, 1);
+  &--bottom-left,
+  &--bottom-center,
+  &--bottom-right {
+    bottom: 32px;
+  }
+
+  &--top-left,
+  &--middle-left,
+  &--bottom-left {
+    left: 24px;
+    align-items: flex-start;
+  }
+
+  &--top-right,
+  &--middle-right,
+  &--bottom-right {
+    right: 24px;
+    align-items: flex-end;
+  }
+
+  &--middle-left,
+  &--middle-right {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  // Center regions span the width and stack horizontally.
+  &--top-center,
+  &--bottom-center {
+    left: 24px;
+    right: 24px;
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  &--top-center {
+    align-items: flex-start;
+  }
+
+  &--bottom-center {
+    align-items: flex-end;
+  }
 }
 </style>

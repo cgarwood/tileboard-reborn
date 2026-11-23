@@ -61,6 +61,8 @@ function fmtTime(d: Date): string {
 </script>
 
 <style lang="scss" scoped>
+@use '../../css/screensaver' as *;
+
 .calendar-slide {
   position: absolute;
   inset: 0;
@@ -73,7 +75,7 @@ function fmtTime(d: Date): string {
   align-items: center;
   justify-content: center;
   gap: 40px;
-  padding-bottom: var(--screensaver-clock-space, 30vh);
+  @include clear-overlays;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   pointer-events: none;
   user-select: none;

@@ -1,5 +1,10 @@
 <template>
-  <div v-if="entity" class="screensaver-weather">
+  <div
+    v-if="entity"
+    class="screensaver-weather"
+    :class="{ 'screensaver-weather--clickable': (context?.weatherSlideCount.value ?? 0) > 0 }"
+    @click.stop="context?.goToNearestWeatherSlide()"
+  >
     <q-icon :name="weatherIcon" class="screensaver-weather__icon" />
     <div class="screensaver-weather__info">
       <div class="screensaver-weather__temp">
@@ -13,13 +18,20 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useHomeAssistantStore } from '../../stores/home-assistant';
+import { useScreensaverStore } from '../../stores/screensaver';
+import { useScreensaverContext } from '../../composables/useScreensaverContext';
 import { getWeatherIcon, formatWeatherState } from '../../utils/weatherIcons';
+import type { OverlayMode, ScreensaverOverlayConfig } from '../../types/screensaver';
 
-const props = defineProps<{ entityId: string }>();
+// No compact mode: shown full.
+const props = defineProps<{ config: ScreensaverOverlayConfig; mode: OverlayMode }>();
 
 const haStore = useHomeAssistantStore();
+const screensaverStore = useScreensaverStore();
+const context = useScreensaverContext();
 
-const entity = computed(() => haStore.states[props.entityId] ?? null);
+const entityId = computed(() => props.config.entity ?? screensaverStore.weatherEntity);
+const entity = computed(() => (entityId.value ? (haStore.states[entityId.value] ?? null) : null));
 
 const temperatureValue = computed(() => {
   const temp = entity.value?.attributes.temperature as number | undefined;
@@ -37,9 +49,6 @@ const weatherIcon = computed(() => getWeatherIcon(entity.value?.state ?? ''));
 
 <style lang="scss" scoped>
 .screensaver-weather {
-  position: absolute;
-  top: 24px;
-  right: 24px;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -47,6 +56,17 @@ const weatherIcon = computed(() => getWeatherIcon(entity.value?.state ?? ''));
   color: #fff;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
   user-select: none;
+  // Overlay regions let taps through to the slides; this one handles its own.
+  pointer-events: auto;
+
+  &--clickable {
+    cursor: pointer;
+    transition: opacity 0.2s;
+
+    &:hover {
+      opacity: 0.8;
+    }
+  }
 
   &__icon {
     font-size: 4.5rem;

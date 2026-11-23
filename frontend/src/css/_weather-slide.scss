@@ -1,3 +1,5 @@
+@use 'screensaver' as *;
+
 .slide-header {
   font-size: 1.4rem;
   font-weight: 300;
@@ -18,7 +20,7 @@
   align-items: center;
   justify-content: center;
   gap: 40px;
-  padding-bottom: var(--screensaver-clock-space, 30vh);
+  @include clear-overlays;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   pointer-events: none;
   user-select: none;

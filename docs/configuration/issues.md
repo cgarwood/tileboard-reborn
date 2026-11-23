@@ -12,7 +12,7 @@ These are listed:
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Template       | A `{{ }}` template or `visibility` template that doesn't compile or throws when it runs. The failing expression is shown.                                              |
 | Action         | A service call Home Assistant rejected (unknown service, invalid data), an action tapped while disconnected, a `javascript` action that threw, an unknown action type. |
-| Config         | A failed **Reload Config**, widget `css` that can't be parsed.                                                                                                         |
+| Config         | A failed **Reload Config**, widget `css` that can't be parsed, an unknown screensaver overlay type, region or mode.                                                    |
 | Home Assistant | Not connected for more than 10 seconds (with the reason, if there is one), sensor history that failed to load.                                                         |
 | Sendspin       | Not connected for more than 10 seconds, the player failing to load or connect.                                                                                         |
 | Resource       | A `resources` entry with a bad URL or unknown type, a stylesheet that failed to load.                                                                                  |

@@ -10,6 +10,10 @@ export interface ScreensaverConfig {
   menus?: ScreensaverMenuConfig[];
   custom_slides?: CustomSlideConfig[];
   backgrounds?: ScreensaverBackgrounds;
+  /** Replaces the default overlays (clock, weather, alerts) when given. */
+  overlays?: ScreensaverOverlayConfig[];
+  /** Overlay modes requested by every slide of a kind, e.g. `{ calendar: { clock: compact } }`. */
+  slide_overlays?: SlideOverlayRequests;
 }
 
 /** Image URL, state map or `{{ template }}`, resolved like a widget prop. `false` shows the gradient only. */
@@ -28,6 +32,8 @@ export interface ScreensaverBackgrounds {
 export interface ScreensaverMenuConfig extends MenuConfig {
   /** Overrides `backgrounds.menu` for this menu's slide. */
   background?: SlideBackground;
+  /** Overlay modes while this menu's slide is showing. */
+  overlays?: OverlayRequests;
 }
 
 /** Plain text, a state map or a `{{ template }}`, resolved against the slide's `entity`. */
@@ -55,6 +61,8 @@ export interface CustomSlideConfig {
   visibility?: VisibilityConfig;
   /** Seconds on screen. Defaults to twice `slide_duration`, like the other info slides. */
   duration?: number;
+  /** Overlay modes while this slide is showing. */
+  overlays?: OverlayRequests;
 }
 
 export interface HABrowseMediaChild {
@@ -111,3 +119,39 @@ export interface CustomSlide {
 }
 
 export type Slide = CustomSlide | ImageSlide | WeatherCurrentSlide | WeatherHourlySlide | WeatherDailySlide | CalendarTodaySlide | CalendarTomorrowSlide | MenuSlide;
+
+/** Named screen areas that screensaver overlays (clock, weather, …) sit in. */
+export type OverlayRegion =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'middle-left'
+  | 'middle-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right';
+
+export type OverlayMode = 'full' | 'compact' | 'hidden';
+
+/** Modes a slide asks for while it's showing, keyed by overlay `id` or type (`clock: compact`). */
+export type OverlayRequests = Partial<Record<string, OverlayMode>>;
+
+/** Slide kinds that `slide_overlays` can target. */
+export type SlideFamily = 'image' | 'weather' | 'calendar' | 'menu' | 'custom';
+
+export type SlideOverlayRequests = Partial<Record<SlideFamily, OverlayRequests>>;
+
+/** One overlay drawn on top of the slides. */
+export interface ScreensaverOverlayConfig {
+  type: string;
+  /** Name that slide `overlays` requests can use instead of the type, to target one of several. */
+  id?: string;
+  /** Defaults to the overlay type's own region. */
+  region?: OverlayRegion;
+  /** Mode when no slide asks for another. Default `full`. */
+  mode?: OverlayMode;
+  /** While the conditions fail the overlay is hidden, whatever the slide asks for. */
+  visibility?: VisibilityConfig;
+  /** Entity for overlays that show one (e.g. `weather`, which defaults to `weather_entity`). */
+  entity?: string;
+}

@@ -1,5 +1,5 @@
 <template>
-  <div class="screensaver-clock">
+  <div class="screensaver-clock" :class="{ 'screensaver-clock--compact': mode === 'compact' }">
     <div class="clock-time">
       <template v-for="part in timeParts.mainParts" :key="part.type">
         <span v-if="part.type === 'literal'" class="clock-colon">{{ part.value }}</span>
@@ -7,7 +7,7 @@
       </template>
       <span class="clock-ampm">{{ timeParts.period }}</span>
     </div>
-    <div class="clock-date">{{ date }}</div>
+    <div v-if="mode !== 'compact'" class="clock-date">{{ date }}</div>
   </div>
 </template>
 
@@ -15,6 +15,10 @@
 import { computed } from 'vue';
 import { useMinuteClock } from '../../composables/useMinuteClock';
 import { longDateFormat, timeFormat } from '../../utils/formatters';
+import type { OverlayMode, ScreensaverOverlayConfig } from '../../types/screensaver';
+
+// Compact is a single line (time only) at about a third of the size.
+defineProps<{ config: ScreensaverOverlayConfig; mode: OverlayMode }>();
 
 // The display has no seconds, so the shared minute tick is enough.
 const now = useMinuteClock();
@@ -31,10 +35,7 @@ const date = computed(() => longDateFormat.format(now.value));
 
 <style lang="scss" scoped>
 .screensaver-clock {
-  position: absolute;
-  bottom: 32px;
-  left: 50%;
-  transform: translateX(-50%);
+  max-width: 100%;
   text-align: center;
   color: #fff;
   text-shadow:
@@ -43,7 +44,6 @@ const date = computed(() => longDateFormat.format(now.value));
   pointer-events: none;
   user-select: none;
   font-family: 'Source Sans Pro';
-  width: 90%;
 }
 
 .clock-time {
@@ -76,6 +76,22 @@ const date = computed(() => longDateFormat.format(now.value));
   font-size: 4.5rem;
   font-weight: 500;
   margin-left: 0.35rem;
+}
+
+.screensaver-clock--compact {
+  .clock-time,
+  .clock-colon {
+    font-size: 48px;
+  }
+
+  .clock-colon {
+    padding: 4px;
+  }
+
+  .clock-ampm {
+    font-size: 1.6rem;
+    margin-left: 0.2rem;
+  }
 }
 
 .clock-date {
