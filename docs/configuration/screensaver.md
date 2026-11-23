@@ -148,6 +148,7 @@ Overlays are drawn on top of the slides. The clock, the current weather and the 
 | `next_event` | Top left | `full`, `compact`, `hidden` | The next calendar event(s). Not shown by default. See [Next event](#next-event) |
 | `now_playing` | Bottom left | `full`, `compact`, `hidden` | What a media player is playing. Not shown by default. See [Now playing](#now-playing) |
 | `chips` | Top right | `full`, `compact`, `hidden` | Small icon + state pills for chosen entities. Not shown by default. See [Chips](#chips) |
+| `custom` | Top centre | `full`, `compact`, `hidden` | Your own text or HTML, with templates. Not shown by default. See [Custom overlays](#custom-overlays) |
 
 An overlay that doesn't have a `compact` mode is shown in full when asked for `compact`.
 
@@ -325,6 +326,31 @@ screensaver:
             conditions:
               - entity: cover.garage_door
                 state: open
+```
+
+### Custom overlays
+
+`custom` shows text or HTML from your config, like a small [custom slide](#custom-slides) that stays on screen. It takes the custom slide options `entity`, `header`, `icon`, `title`, `text`, `footer`, `html`, `css` and `class`, with the same templates and state maps. It's left out while its `entity` is `unavailable` or `unknown`, or when `text` (or `title` if there is no text) is empty, so an announcement from an `input_text` shows only while there is one.
+
+The card layout puts the icon beside the header, title, text and footer, in white text with a shadow like the clock. `compact` leaves out the header and footer and uses smaller type. With `html`, the overlay is a `div` with your markup in it; template values are HTML-escaped, as on slides.
+
+Unlike a slide's, an overlay's `css` applies only to the overlay: each selector is limited to elements inside it, and `:scope` is the overlay's own element. An HTML overlay in `compact` mode has the class `screensaver-custom--compact` for your `css` to use.
+
+```yaml
+screensaver:
+  overlays:
+    - type: clock
+    - type: weather
+    - type: alerts
+    - type: custom
+      entity: input_text.announcement
+      icon: mdi-bullhorn
+      text: '{{ state }}'
+    - type: custom
+      region: bottom-right
+      entity: sensor.indoor_temperature
+      html: 'Inside <b>{{ Math.round(state) }}°</b>'
+      css: ':scope { background: rgba(0, 0, 0, 0.5); padding: 8px 12px; border-radius: 8px; }'
 ```
 
 ## Backgrounds

@@ -118,7 +118,15 @@ export interface CustomSlide {
   index: number;
 }
 
-export type Slide = CustomSlide | ImageSlide | WeatherCurrentSlide | WeatherHourlySlide | WeatherDailySlide | CalendarTodaySlide | CalendarTomorrowSlide | MenuSlide;
+export type Slide =
+  | CustomSlide
+  | ImageSlide
+  | WeatherCurrentSlide
+  | WeatherHourlySlide
+  | WeatherDailySlide
+  | CalendarTodaySlide
+  | CalendarTomorrowSlide
+  | MenuSlide;
 
 /** Named screen areas that screensaver overlays (clock, weather, …) sit in. */
 export type OverlayRegion =
@@ -198,4 +206,13 @@ export interface OverlayChipConfig {
 export interface ChipsOverlayConfig extends ScreensaverOverlayConfig {
   /** Entity ids, or chip configs. */
   entities?: (string | OverlayChipConfig)[];
+}
+
+/** `type: custom`: text or HTML from the config, like a small persistent custom slide. */
+export interface CustomOverlayConfig
+  extends
+    ScreensaverOverlayConfig,
+    Pick<CustomSlideConfig, 'header' | 'icon' | 'title' | 'text' | 'footer' | 'html' | 'class'> {
+  /** CSS scoped to the overlay; `:scope` is the overlay's own element. */
+  css?: string;
 }

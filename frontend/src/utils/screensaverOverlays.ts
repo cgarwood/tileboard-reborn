@@ -14,6 +14,7 @@ import ScreensaverAlerts from '../components/screensaver/ScreensaverAlerts.vue';
 import ScreensaverNextEvent from '../components/screensaver/ScreensaverNextEvent.vue';
 import ScreensaverNowPlaying from '../components/screensaver/ScreensaverNowPlaying.vue';
 import ScreensaverChips from '../components/screensaver/ScreensaverChips.vue';
+import ScreensaverCustom from '../components/screensaver/ScreensaverCustom.vue';
 
 /**
  * A screensaver overlay type. The component receives the overlay's `config`
@@ -38,6 +39,7 @@ export const OVERLAY_TYPES: Record<string, OverlayDefinition> = {
     modes: ['compact'],
   },
   chips: { component: ScreensaverChips, defaultRegion: 'top-right', modes: ['compact'] },
+  custom: { component: ScreensaverCustom, defaultRegion: 'top-center', modes: ['compact'] },
 };
 
 /** The layout used when the config doesn't list overlays. */
