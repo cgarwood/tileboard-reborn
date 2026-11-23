@@ -155,3 +155,17 @@ export interface ScreensaverOverlayConfig {
   /** Entity for overlays that show one (e.g. `weather`, which defaults to `weather_entity`). */
   entity?: string;
 }
+
+/** `type: next_event`: the next upcoming calendar event(s). */
+export interface NextEventOverlayConfig extends ScreensaverOverlayConfig {
+  /** Calendars to look in. Defaults to `entity`, then the screensaver's `calendars`. */
+  entities?: string[];
+  /** Only events starting within this many days: 1 = today, 2 = today and tomorrow. Default: any (up to 30). */
+  days?: number;
+  /** How many events to show. Default 1. */
+  count?: number;
+  /** Also show events that have started but not ended. Default false. */
+  ongoing?: boolean;
+  /** Include all-day events. Default true. */
+  all_day?: boolean;
+}

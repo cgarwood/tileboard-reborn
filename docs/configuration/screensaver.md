@@ -138,13 +138,14 @@ The screensaver measures the clock, weather and alerts drawn over the slides and
 
 ## Overlays
 
-The clock, the current weather and the weather alert badges are drawn on top of the slides:
+Overlays are drawn on top of the slides. The clock, the current weather and the weather alert badges are shown by default; the others are added by listing them under `overlays` (see [Choosing and placing overlays](#choosing-and-placing-overlays)).
 
 | Overlay | Where | Modes | Notes |
 |---|---|---|---|
 | `clock` | Bottom centre | `full`, `compact`, `hidden` | `compact` is a single line with the time only, about a third of the size |
 | `weather` | Top right | `full`, `hidden` | Shows `weather_entity`, or the overlay's own `entity`. Tap it to jump to the weather slides |
 | `alerts` | Top left | `full`, `hidden` | One badge per active [weather alert](weather-alerts.md). Tap one for details |
+| `next_event` | Top left | `full`, `compact`, `hidden` | The next calendar event(s). Not shown by default. See [Next event](#next-event) |
 
 An overlay that doesn't have a `compact` mode is shown in full when asked for `compact`.
 
@@ -167,12 +168,12 @@ Each entry takes:
 
 | Option | Description |
 |---|---|
-| `type` | **Required.** `clock`, `weather` or `alerts` |
+| `type` | **Required.** One of the overlays in the table above |
 | `region` | Where on the screen it goes. Defaults to the type's place in the table above. See below. |
 | `mode` | `full` (default), `compact` or `hidden`: how it's shown when the slide doesn't ask for something else. A `hidden` overlay can still be shown by a slide's request. |
 | `visibility` | Conditions for showing it, the same as [widget visibility](widgets/index.md#visibility). While they fail, the overlay is hidden whatever the slide asks for. |
 | `id` | A name for slide requests to use instead of the type, to target one of two overlays of the same type |
-| `entity` | For `weather`: the weather entity to show, instead of `weather_entity` |
+| `entity` | For `weather`: the weather entity to show, instead of `weather_entity`. For `next_event`: the calendar to look in. |
 
 The regions are:
 
@@ -182,7 +183,7 @@ middle-left                       middle-right
 bottom-left     bottom-center     bottom-right
 ```
 
-Several overlays in one region are stacked in list order: side by side in `top-center` and `bottom-center`, one above the other everywhere else. Slides move their content clear of the top and bottom centre regions. Nothing keeps overlays in different regions apart, so check that a corner overlay doesn't run into a wide one in the centre on a narrow screen. Slide content isn't moved for the middle regions; they're meant for small items at the screen's sides.
+Several overlays in one region are stacked in list order: side by side in `top-center` and `bottom-center`, one above the other everywhere else. Slides move their content clear of the top and bottom centre regions. Each corner and middle region takes at most half the screen width, so the two corners of an edge never overlap, and long text in them is cut short. Nothing keeps the corners apart from the centre regions, so check that a corner overlay doesn't run into a wide one in the centre (like the full-size clock) on a narrow screen. Slide content isn't moved for the middle regions; they're meant for small items at the screen's sides.
 
 For example, a small clock at the top, the weather on the left, and the big clock only on photos, with an outdoor weather display at night:
 
@@ -236,6 +237,33 @@ screensaver:
       overlays:
         clock: compact
         weather: hidden
+```
+
+### Next event
+
+`next_event` shows the next event from your calendars, like "TUE · 5:15 PM  Soccer practice". It uses the screensaver's `calendars` unless you name others, and takes their names and colours from there. When there's nothing to show, it takes no space.
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` / `entities` | the screensaver's `calendars` | One calendar, or a list of them, to look in |
+| `days` | any (up to 30) | Only events starting within this many days: `1` is today only, `2` is today and tomorrow |
+| `count` | `1` | How many events to show |
+| `ongoing` | `false` | Also show events that have started but not ended, as "Now · until 6:00 PM" |
+| `all_day` | `true` | Include all-day events. Today's all-day events count as already started, so they show only with `ongoing: true` |
+
+The calendar name is shown under each event when there's more than one calendar. `compact` puts each event on one line and leaves the name out.
+
+```yaml
+screensaver:
+  calendars:
+    - entity: calendar.family
+  overlays:
+    - type: clock
+    - type: weather
+    - type: alerts
+    - type: next_event
+      days: 1            # today only
+      count: 2
 ```
 
 ## Backgrounds

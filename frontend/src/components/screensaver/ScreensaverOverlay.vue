@@ -86,6 +86,7 @@ import { useHomeAssistantStore } from '../../stores/home-assistant';
 import { useWeatherForecast } from '../../composables/useWeatherForecast';
 import { useCalendar } from '../../composables/useCalendar';
 import { useCalendarStore } from '../../stores/calendar';
+import { calendarColor, calendarName } from '../../utils/calendarEvents';
 import { useMinuteClock } from '../../composables/useMinuteClock';
 import { localDateStr } from '../../utils/formatters';
 import { WeatherEntityFeature } from '../../types/weather';
@@ -261,8 +262,6 @@ const { forecasts: dailyForecasts } = useWeatherForecast(
 
 // --- Calendar subscriptions and event filtering ---
 
-const DEFAULT_CAL_COLORS = ['#e53935', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00acc1'];
-
 const calendarEntries = store.calendars ?? [];
 useCalendar(calendarEntries);
 const calendarStore = useCalendarStore();
@@ -286,13 +285,10 @@ function eventsForDate(dateStr: string): CalendarSlideEvent[] {
   const items: CalendarSlideEvent[] = [];
   calendarEntries.forEach((entry, idx) => {
     if (!entry.entity) return;
-    const entityColor = haStore.states[entry.entity]?.attributes.color as string | undefined;
-    const color =
-      entry.color ?? entityColor ?? DEFAULT_CAL_COLORS[idx % DEFAULT_CAL_COLORS.length] ?? '#888';
-    const calendarName =
-      entry.name ?? haStore.states[entry.entity]?.attributes.friendly_name ?? entry.entity;
+    const color = calendarColor(entry, idx, haStore.states);
+    const name = calendarName(entry, haStore.states);
     for (const event of calendarStore.events[entry.entity] ?? []) {
-      if (event.start.slice(0, 10) === dateStr) items.push({ event, color, calendarName });
+      if (event.start.slice(0, 10) === dateStr) items.push({ event, color, calendarName: name });
     }
   });
   items.sort((a, b) => a.event.start.localeCompare(b.event.start));
@@ -597,6 +593,17 @@ provideScreensaverContext({
   &--bottom-right {
     right: 24px;
     align-items: flex-end;
+  }
+
+  // Side regions get half the width (less the margins and a gap), so the two
+  // corners of an edge never overlap; long text in them shrinks or ellipsizes.
+  &--top-left,
+  &--top-right,
+  &--middle-left,
+  &--middle-right,
+  &--bottom-left,
+  &--bottom-right {
+    max-width: calc(50% - 32px);
   }
 
   &--middle-left,

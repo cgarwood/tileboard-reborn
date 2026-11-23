@@ -11,6 +11,7 @@ import { useIssuesStore } from '../stores/issues';
 import ScreensaverClock from '../components/screensaver/ScreensaverClock.vue';
 import ScreensaverWeather from '../components/screensaver/ScreensaverWeather.vue';
 import ScreensaverAlerts from '../components/screensaver/ScreensaverAlerts.vue';
+import ScreensaverNextEvent from '../components/screensaver/ScreensaverNextEvent.vue';
 
 /**
  * A screensaver overlay type. The component receives the overlay's `config`
@@ -28,6 +29,7 @@ export const OVERLAY_TYPES: Record<string, OverlayDefinition> = {
   clock: { component: ScreensaverClock, defaultRegion: 'bottom-center', modes: ['compact'] },
   weather: { component: ScreensaverWeather, defaultRegion: 'top-right', modes: [] },
   alerts: { component: ScreensaverAlerts, defaultRegion: 'top-left', modes: [] },
+  next_event: { component: ScreensaverNextEvent, defaultRegion: 'top-left', modes: ['compact'] },
 };
 
 /** The layout used when the config doesn't list overlays. */
