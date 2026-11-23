@@ -1,14 +1,16 @@
 <template>
   <BaseWidget :widget="widget" :style="backgroundStyle">
-    <q-card-section
-      class="widget-body q-pa-sm"
-      :class="bodyClass"
-      @click="handleClick"
-    >
+    <q-card-section class="widget-body q-pa-sm" :class="bodyClass" @click="handleClick">
       <div class="state-area">
         <q-icon :name="resolvedIcon" :color="resolvedIconColor" :size="iconSize" />
       </div>
-      <div v-if="(stateBadge ?? state) && !isMicro" class="state-badge" :class="{ 'state-badge--restricted': isLocked }">{{ stateBadge ?? state }}</div>
+      <div
+        v-if="(stateBadge ?? state) && !isMicro"
+        class="state-badge"
+        :class="{ 'state-badge--restricted': isLocked }"
+      >
+        {{ stateBadge ?? state }}
+      </div>
       <div class="label-group">
         <div v-if="subtitle && !isMicro" class="subtitle">{{ subtitle }}</div>
         <div class="title ellipsis">{{ title }}</div>

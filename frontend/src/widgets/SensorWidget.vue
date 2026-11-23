@@ -46,9 +46,8 @@ interface SensorChartConfig {
 const props = defineProps<{ widget: Widget }>();
 
 const haStore = useHomeAssistantStore();
-const { title, subtitle, state, stateDisplay, unitOfMeasurement, backgroundStyle, stateBadge } = useWidget(
-  () => props.widget,
-);
+const { title, subtitle, state, stateDisplay, unitOfMeasurement, backgroundStyle, stateBadge } =
+  useWidget(() => props.widget);
 
 const { size, bodyClass } = useWidgetSize(() => props.widget);
 const isMicro = computed(() => size.value === 'micro');
@@ -66,7 +65,10 @@ const displayValue = computed(() => {
 const chartConfig = computed((): SensorChartConfig | null => {
   const cfg = props.widget.chart;
   if (cfg === undefined || cfg === false) return null;
-  const c = (typeof cfg === 'object' && !Array.isArray(cfg) && cfg !== null ? cfg : {}) as Record<string, unknown>;
+  const c = (typeof cfg === 'object' && !Array.isArray(cfg) && cfg !== null ? cfg : {}) as Record<
+    string,
+    unknown
+  >;
   return {
     hours: c.hours as number | undefined,
     min: c.min as number | undefined,

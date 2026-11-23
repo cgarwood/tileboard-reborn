@@ -13,7 +13,8 @@ export function useWeatherForecast(
 
   function doSubscribe(id: string, type: ForecastType) {
     if (currentSub?.entityId === id && currentSub.forecastType === type) return;
-    if (currentSub) haStore.unsubscribeWeatherForecast(currentSub.entityId, currentSub.forecastType);
+    if (currentSub)
+      haStore.unsubscribeWeatherForecast(currentSub.entityId, currentSub.forecastType);
     haStore.subscribeWeatherForecast(id, type);
     currentSub = { entityId: id, forecastType: type };
   }

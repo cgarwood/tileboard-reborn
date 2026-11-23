@@ -68,8 +68,7 @@ const haUrl = computed(() => {
 const entityId = computed(() => props.widget.entity ?? '');
 
 const accessToken = computed(
-  () =>
-    (haStore.states[entityId.value]?.attributes.access_token as string | undefined) ?? '',
+  () => (haStore.states[entityId.value]?.attributes.access_token as string | undefined) ?? '',
 );
 
 const streamMode = computed(

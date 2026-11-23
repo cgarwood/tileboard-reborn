@@ -2,7 +2,6 @@
   <q-layout view="hHh lpR lFf" :style="layoutBackgroundStyle">
     <q-header elevated class="app-header" :style="toolbarBackgroundStyle">
       <q-toolbar>
-
         <q-icon v-if="currentPageIcon" :name="currentPageIcon" size="22px" class="q-mr-sm" />
         <q-toolbar-title>{{ currentPageName }}</q-toolbar-title>
 
@@ -338,7 +337,6 @@ const layoutBackgroundStyle = computed(() => {
   };
 });
 
-
 const weatherAlertsStore = useWeatherAlertsStore();
 const currentSlide = ref(0);
 const selectedAlert = ref<WeatherAlert | null>(null);
@@ -517,7 +515,9 @@ function formatAlertExpiry(expires: string) {
   justify-content: center;
   cursor: pointer;
   color: rgba(255, 255, 255, 0.45);
-  transition: color 0.15s, background 0.15s;
+  transition:
+    color 0.15s,
+    background 0.15s;
 
   &:hover {
     color: rgba(255, 255, 255, 0.8);

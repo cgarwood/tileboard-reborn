@@ -14,7 +14,11 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/layouts/MainLayout.vue'),
     children: [
       { path: '', name: 'dashboard-index', component: () => import('@/pages/DashboardPage.vue') },
-      { path: ':pageId', name: 'dashboard-page', component: () => import('@/pages/DashboardPage.vue') },
+      {
+        path: ':pageId',
+        name: 'dashboard-page',
+        component: () => import('@/pages/DashboardPage.vue'),
+      },
     ],
   },
 

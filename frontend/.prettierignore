@@ -1,0 +1,5 @@
+# Build output and generated files
+dist/
+.quasar/
+node_modules/
+quasar.config.*.temporary.compiled*

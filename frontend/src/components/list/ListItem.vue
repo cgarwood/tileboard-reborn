@@ -2,19 +2,8 @@
   <div class="li-wrapper">
     <div class="li-row">
       <div class="li-icon-wrap">
-        <q-icon
-          :name="resolvedIcon"
-          size="20px"
-          color="white"
-          :style="{ opacity: iconOpacity }"
-        />
-        <q-icon
-          v-if="isLocked"
-          name="mdi-lock"
-          size="10px"
-          color="white"
-          class="li-lock-badge"
-        />
+        <q-icon :name="resolvedIcon" size="20px" color="white" :style="{ opacity: iconOpacity }" />
+        <q-icon v-if="isLocked" name="mdi-lock" size="10px" color="white" class="li-lock-badge" />
       </div>
 
       <div class="li-content">
@@ -25,12 +14,7 @@
       <div v-if="showStateText" class="li-state">{{ resolvedState }}</div>
 
       <div v-if="showToggle" class="li-controls" @click.stop>
-        <q-toggle
-          dense
-          :model-value="isOn"
-          color="white"
-          @update:model-value="handleToggle"
-        />
+        <q-toggle dense :model-value="isOn" color="white" @update:model-value="handleToggle" />
       </div>
     </div>
 
@@ -87,18 +71,16 @@ const haStore = useHomeAssistantStore();
 
 const NULL_ENTITY = { state: null as unknown as string, attributes: {} };
 
-const { withUnlock, isLocked } = useRestriction(
-  (() => ({ restriction: props.item.restriction })) as unknown as () => Widget,
-);
+const { withUnlock, isLocked } = useRestriction((() => ({
+  restriction: props.item.restriction,
+})) as unknown as () => Widget);
 
 // Entity data
 const entityData = computed(() =>
   props.item.entity ? (haStore.states[props.item.entity] ?? null) : null,
 );
 const entityState = computed(() => entityData.value?.state ?? null);
-const entityAttrs = computed(
-  () => (entityData.value?.attributes ?? {}) as Record<string, unknown>,
-);
+const entityAttrs = computed(() => (entityData.value?.attributes ?? {}) as Record<string, unknown>);
 const domain = computed(() => props.item.entity?.split('.')[0] ?? '');
 
 // Periodic refresh for custom JS state templates
@@ -108,7 +90,9 @@ let refreshTimer: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {
   const interval = props.item.refresh_interval;
   if (interval && props.item.state) {
-    refreshTimer = setInterval(() => { refreshTick.value++; }, interval);
+    refreshTimer = setInterval(() => {
+      refreshTick.value++;
+    }, interval);
   }
 });
 
@@ -273,9 +257,11 @@ function presetColors(preset: ColorPreset): { background: string; color: string 
   }
   if (preset.color_temp) {
     const [r, g, b] =
-      preset.color_temp < 3500 ? [255, 200, 120] :
-      preset.color_temp > 5500 ? [200, 222, 255] :
-                                  [255, 244, 220];
+      preset.color_temp < 3500
+        ? [255, 200, 120]
+        : preset.color_temp > 5500
+          ? [200, 222, 255]
+          : [255, 244, 220];
     return { background: `rgb(${r},${g},${b})`, color: contrastColor(r, g, b) };
   }
   return { background: 'rgba(255,255,255,0.2)', color: 'white' };

@@ -44,7 +44,13 @@ export function reportTemplateError(expr: string, error: unknown): void {
 function compile(expr: string): TemplateFn | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
-    return new Function('state', 'attributes', 'entity', 'states', `return (${expr})`) as TemplateFn;
+    return new Function(
+      'state',
+      'attributes',
+      'entity',
+      'states',
+      `return (${expr})`,
+    ) as TemplateFn;
   } catch (e) {
     reportTemplateError(expr, e);
     return null;

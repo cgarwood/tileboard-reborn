@@ -126,7 +126,9 @@ async function fetchRaw(entityId: string, startS: number): Promise<HistoryPoint[
 async function fetchStatistics(entityId: string, startS: number): Promise<HistoryPoint[] | null> {
   const now = Date.now() / 1000;
   const [stats, meta, tail] = await Promise.all([
-    haStore!.sendMessage<Record<string, Array<{ start: number; end: number; mean: number | null }>>>({
+    haStore!.sendMessage<
+      Record<string, Array<{ start: number; end: number; mean: number | null }>>
+    >({
       type: 'recorder/statistics_during_period',
       start_time: new Date(startS * 1000).toISOString(),
       statistic_ids: [entityId],

@@ -27,11 +27,7 @@
             <template v-for="row in section.rows" :key="row.label">
               <dt>{{ row.label }}</dt>
               <dd :class="{ 'device-info-section__value--error': row.error }">
-                <span
-                  v-if="row.status"
-                  class="status-dot"
-                  :class="`status-dot--${row.status}`"
-                />
+                <span v-if="row.status" class="status-dot" :class="`status-dot--${row.status}`" />
                 {{ row.value }}
               </dd>
             </template>

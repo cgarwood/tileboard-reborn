@@ -6,7 +6,12 @@
       </div>
       <div v-if="(stateBadge ?? stateDisplay) && !isMicro" class="state-badge">
         <template v-if="stateBadge">{{ stateBadge }}</template>
-        <template v-else>{{ stateDisplay }}<span v-if="unitOfMeasurement" class="state-badge__unit"> {{ unitOfMeasurement }}</span></template>
+        <template v-else
+          >{{ stateDisplay
+          }}<span v-if="unitOfMeasurement" class="state-badge__unit">
+            {{ unitOfMeasurement }}</span
+          ></template
+        >
       </div>
       <div class="label-group">
         <div v-if="subtitle && !isMicro" class="subtitle">{{ subtitle }}</div>
@@ -31,9 +36,17 @@ import type { Widget } from '../types/widgets';
 
 const props = defineProps<{ widget: Widget }>();
 
-const { title, subtitle, icon, iconColor, backgroundStyle, entity, stateDisplay, unitOfMeasurement, stateBadge } = useWidget(
-  () => props.widget,
-);
+const {
+  title,
+  subtitle,
+  icon,
+  iconColor,
+  backgroundStyle,
+  entity,
+  stateDisplay,
+  unitOfMeasurement,
+  stateBadge,
+} = useWidget(() => props.widget);
 
 const { size, bodyClass, iconSize } = useWidgetSize(() => props.widget);
 const isMicro = computed(() => size.value === 'micro');

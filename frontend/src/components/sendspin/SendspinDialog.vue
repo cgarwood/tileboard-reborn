@@ -1,12 +1,7 @@
 <template>
   <q-dialog v-model="open" :maximized="false">
     <q-card class="ss-dialog">
-      <q-btn
-        flat round dense
-        icon="mdi-close"
-        class="ss-dialog__close"
-        v-close-popup
-      />
+      <q-btn flat round dense icon="mdi-close" class="ss-dialog__close" v-close-popup />
 
       <!-- Album art -->
       <div class="ss-dialog__art-wrap">
@@ -22,9 +17,13 @@
 
       <!-- Track info -->
       <div class="ss-dialog__info">
-        <div class="ss-dialog__title ellipsis">{{ store.metadata?.title ?? 'No media playing' }}</div>
+        <div class="ss-dialog__title ellipsis">
+          {{ store.metadata?.title ?? 'No media playing' }}
+        </div>
         <div class="ss-dialog__artist ellipsis">{{ store.metadata?.artist ?? '' }}</div>
-        <div v-if="store.metadata?.album" class="ss-dialog__album ellipsis">{{ store.metadata.album }}</div>
+        <div v-if="store.metadata?.album" class="ss-dialog__album ellipsis">
+          {{ store.metadata.album }}
+        </div>
       </div>
 
       <!-- Progress -->
@@ -39,14 +38,16 @@
       <!-- Playback controls -->
       <div class="ss-dialog__controls">
         <q-btn
-          flat round
+          flat
+          round
           :icon="store.shuffle ? 'mdi-shuffle' : 'mdi-shuffle'"
           :color="store.shuffle ? 'primary' : 'grey-6'"
           @click="store.toggleShuffle()"
         />
         <q-btn flat round icon="mdi-skip-previous" size="lg" @click="store.previous()" />
         <q-btn
-          flat round
+          flat
+          round
           :icon="store.isPlaying ? 'mdi-pause-circle' : 'mdi-play-circle'"
           size="xl"
           color="primary"
@@ -54,7 +55,8 @@
         />
         <q-btn flat round icon="mdi-skip-next" size="lg" @click="store.next()" />
         <q-btn
-          flat round
+          flat
+          round
           :icon="repeatIcon"
           :color="store.repeat !== 'off' ? 'primary' : 'grey-6'"
           @click="store.cycleRepeat()"
@@ -64,7 +66,9 @@
       <!-- Volume -->
       <div class="ss-dialog__volume">
         <q-btn
-          flat round dense
+          flat
+          round
+          dense
           :icon="store.muted ? 'mdi-volume-off' : 'mdi-volume-high'"
           @click="store.toggleMute()"
         />

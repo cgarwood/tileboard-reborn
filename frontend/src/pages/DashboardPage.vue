@@ -1,10 +1,5 @@
 <template>
-  <q-page
-    padding
-    class="page-wrapper"
-    style="background: transparent"
-    :style-fn="pageStyleFn"
-  >
+  <q-page padding class="page-wrapper" style="background: transparent" :style-fn="pageStyleFn">
     <!-- Remount all widgets on page change or config reload, so widgets never see their config change -->
     <div
       v-if="page"

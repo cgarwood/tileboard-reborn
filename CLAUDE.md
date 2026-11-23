@@ -7,8 +7,9 @@ Home Assistant dashboard UI. Quasar 2 + Vue 3 + TypeScript (strict) frontend wit
 Run from `frontend/`:
 
 - `yarn typecheck`: run before finishing any frontend change.
-- `yarn lint:check`: lint without changing files.
-- Don't run `yarn lint` unless asked. It runs prettier `--write` across the whole repo.
+- `yarn lint:check`: prettier `--check` plus eslint, without changing files. It lists only the files that need formatting and should pass on a clean tree.
+- Don't run `yarn lint` unless asked. It runs prettier `--write` and `eslint --fix` across all of `frontend/`. To format only the files you changed, run `npx prettier --write <files>` from `frontend/`.
+- Formatting and line endings: a project hook (`.claude/settings.json` → `.claude/hooks/format-file.mjs`) runs prettier on every frontend file you Write/Edit and converts CRLF to LF in other text files. The repo is LF everywhere (`.gitattributes`, `.editorconfig`, prettier `endOfLine: lf`). Because `.gitattributes` normalizes line endings, `git status` and `git diff` won't show CRLF, but prettier flags it. Generated output (`dist/`, `.quasar/`) is excluded by `frontend/.prettierignore`.
 
 ## Layout
 

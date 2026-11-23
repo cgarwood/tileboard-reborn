@@ -67,7 +67,9 @@ export function applyEntityUpdates(target: HassEntities, msg: EntityUpdatesMessa
         if (toAdd.s !== undefined) next.state = toAdd.s;
         if (toAdd.c) {
           next.context =
-            typeof toAdd.c === 'string' ? { ...next.context, id: toAdd.c } : { ...next.context, ...toAdd.c };
+            typeof toAdd.c === 'string'
+              ? { ...next.context, id: toAdd.c }
+              : { ...next.context, ...toAdd.c };
         }
         if (toAdd.lc) {
           next.last_updated = next.last_changed = toIso(toAdd.lc);

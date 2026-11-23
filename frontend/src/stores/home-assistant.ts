@@ -46,12 +46,15 @@ export const useHomeAssistantStore = defineStore('homeAssistant', () => {
   // Non-reactive: keyed by `${entityId}:${forecastType}`. Entries (ref counts) survive disconnects;
   // `unsubPromise` is null while not subscribed on the current socket, and resubscribeForecasts()
   // fills it in once connected again.
-  const forecastSubs = new Map<string, {
-    entityId: string;
-    forecastType: ForecastType;
-    unsubPromise: Promise<() => Promise<void>> | null;
-    refCount: number;
-  }>();
+  const forecastSubs = new Map<
+    string,
+    {
+      entityId: string;
+      forecastType: ForecastType;
+      unsubPromise: Promise<() => Promise<void>> | null;
+      refCount: number;
+    }
+  >();
 
   // Bumped by every connect()/disconnect() so a stale in-flight connect() can tell it lost the race.
   let connectGen = 0;
@@ -119,7 +122,9 @@ export const useHomeAssistantStore = defineStore('homeAssistant', () => {
     pingInFlight = new Promise<void>((resolve) => {
       const timer = setTimeout(() => {
         if (connection.value === conn && conn.connected) {
-          console.warn(`Home Assistant did not answer a ping within ${PING_TIMEOUT_MS} ms; reconnecting`);
+          console.warn(
+            `Home Assistant did not answer a ping within ${PING_TIMEOUT_MS} ms; reconnecting`,
+          );
           conn.reconnect(true);
         }
         resolve();
@@ -139,7 +144,10 @@ export const useHomeAssistantStore = defineStore('homeAssistant', () => {
   function subscribeForecast(conn: Connection, entityId: string, forecastType: ForecastType) {
     return conn.subscribeMessage<{ forecast: WeatherForecast[] }>(
       (msg) => {
-        weatherForecasts[entityId] = { ...weatherForecasts[entityId], [forecastType]: msg.forecast };
+        weatherForecasts[entityId] = {
+          ...weatherForecasts[entityId],
+          [forecastType]: msg.forecast,
+        };
       },
       { type: 'weather/subscribe_forecast', forecast_type: forecastType, entity_id: entityId },
       { resubscribe: false },
@@ -150,7 +158,8 @@ export const useHomeAssistantStore = defineStore('homeAssistant', () => {
     const conn = connection.value;
     if (!conn?.connected) return;
     for (const sub of forecastSubs.values()) {
-      if (!sub.unsubPromise) sub.unsubPromise = subscribeForecast(conn, sub.entityId, sub.forecastType);
+      if (!sub.unsubPromise)
+        sub.unsubPromise = subscribeForecast(conn, sub.entityId, sub.forecastType);
     }
   }
 
@@ -208,7 +217,9 @@ export const useHomeAssistantStore = defineStore('homeAssistant', () => {
       // otherwise clears them and goes through the login flow.
       conn.addEventListener('reconnect-error', () => {
         if (gen !== connectGen) return;
-        console.warn('Home Assistant reconnect failed with invalid auth; reconnecting from scratch');
+        console.warn(
+          'Home Assistant reconnect failed with invalid auth; reconnecting from scratch',
+        );
         void connect(haUrl);
       });
 

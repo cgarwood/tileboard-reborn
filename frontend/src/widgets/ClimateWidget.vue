@@ -1,7 +1,6 @@
 <template>
   <BaseWidget :widget="widget" :style="activeBackgroundStyle">
     <q-card-section class="widget-body q-pa-sm climate-widget" :class="`climate-widget--${layout}`">
-
       <div class="climate-widget__status">
         <q-icon class="climate-widget__mode-icon" :name="hvacModeIcon" />
         <div class="climate-widget__current">
@@ -17,29 +16,77 @@
 
       <!-- Non-compact: interactive controls -->
       <div v-else class="climate-widget__controls">
-
         <div v-if="features.setpoint" class="climate-widget__setpoint">
           <template v-if="isRangeMode">
             <div class="climate-widget__setpoint-group">
-              <q-btn flat dense round icon="mdi-minus" size="xs" color="white" @click.stop="adjustTempHigh(-tempStep)" />
+              <q-btn
+                flat
+                dense
+                round
+                icon="mdi-minus"
+                size="xs"
+                color="white"
+                @click.stop="adjustTempHigh(-tempStep)"
+              />
               <span class="climate-widget__setpoint-val">
                 {{ targetTempHighDisplay }}<q-icon name="mdi-fire" size="11px" class="q-ml-xs" />
               </span>
-              <q-btn flat dense round icon="mdi-plus" size="xs" color="white" @click.stop="adjustTempHigh(tempStep)" />
+              <q-btn
+                flat
+                dense
+                round
+                icon="mdi-plus"
+                size="xs"
+                color="white"
+                @click.stop="adjustTempHigh(tempStep)"
+              />
             </div>
             <div class="climate-widget__setpoint-group">
-              <q-btn flat dense round icon="mdi-minus" size="xs" color="white" @click.stop="adjustTempLow(-tempStep)" />
+              <q-btn
+                flat
+                dense
+                round
+                icon="mdi-minus"
+                size="xs"
+                color="white"
+                @click.stop="adjustTempLow(-tempStep)"
+              />
               <span class="climate-widget__setpoint-val">
-                {{ targetTempLowDisplay }}<q-icon name="mdi-snowflake" size="11px" class="q-ml-xs" />
+                {{ targetTempLowDisplay
+                }}<q-icon name="mdi-snowflake" size="11px" class="q-ml-xs" />
               </span>
-              <q-btn flat dense round icon="mdi-plus" size="xs" color="white" @click.stop="adjustTempLow(tempStep)" />
+              <q-btn
+                flat
+                dense
+                round
+                icon="mdi-plus"
+                size="xs"
+                color="white"
+                @click.stop="adjustTempLow(tempStep)"
+              />
             </div>
           </template>
           <template v-else>
             <div class="climate-widget__setpoint-group">
-              <q-btn flat dense round icon="mdi-minus" size="xs" color="white" @click.stop="adjustSetpoint(-tempStep)" />
+              <q-btn
+                flat
+                dense
+                round
+                icon="mdi-minus"
+                size="xs"
+                color="white"
+                @click.stop="adjustSetpoint(-tempStep)"
+              />
               <span class="climate-widget__setpoint-val">{{ targetTempDisplay }}</span>
-              <q-btn flat dense round icon="mdi-plus" size="xs" color="white" @click.stop="adjustSetpoint(tempStep)" />
+              <q-btn
+                flat
+                dense
+                round
+                icon="mdi-plus"
+                size="xs"
+                color="white"
+                @click.stop="adjustSetpoint(tempStep)"
+              />
             </div>
           </template>
         </div>
@@ -75,18 +122,21 @@
             <q-tooltip>{{ mode }}</q-tooltip>
           </q-btn>
         </div>
-
       </div>
 
-      <div v-if="stateBadge && layout !== 'compact'" class="state-badge" :class="{ 'state-badge--restricted': isLocked }">{{ stateBadge }}</div>
+      <div
+        v-if="stateBadge && layout !== 'compact'"
+        class="state-badge"
+        :class="{ 'state-badge--restricted': isLocked }"
+      >
+        {{ stateBadge }}
+      </div>
       <div class="label-group">
         <div v-if="subtitle && layout !== 'compact'" class="subtitle">{{ subtitle }}</div>
         <div class="title ellipsis">{{ title }}</div>
       </div>
-
     </q-card-section>
   </BaseWidget>
-
 </template>
 
 <script lang="ts">
@@ -154,17 +204,29 @@ const features = computed<Required<ClimateFeatures>>(() => {
 
 const hvacMode = computed(() => entity.value?.state ?? null);
 const hvacAction = computed(() => entity.value?.attributes.hvac_action as string | undefined);
-const hvacModes = computed(() => (entity.value?.attributes.hvac_modes as string[] | undefined) ?? []);
+const hvacModes = computed(
+  () => (entity.value?.attributes.hvac_modes as string[] | undefined) ?? [],
+);
 const fanMode = computed(() => entity.value?.attributes.fan_mode as string | undefined);
 const fanModes = computed(() => (entity.value?.attributes.fan_modes as string[] | undefined) ?? []);
-const tempUnit = computed(() => (entity.value?.attributes.temperature_unit as string | undefined) ?? '°F');
-const tempStep = computed(() => (entity.value?.attributes.target_temp_step as number | undefined) ?? 1);
+const tempUnit = computed(
+  () => (entity.value?.attributes.temperature_unit as string | undefined) ?? '°F',
+);
+const tempStep = computed(
+  () => (entity.value?.attributes.target_temp_step as number | undefined) ?? 1,
+);
 const isRangeMode = computed(() => hvacMode.value === 'heat_cool');
 
-const currentTemp = computed(() => entity.value?.attributes.current_temperature as number | undefined);
+const currentTemp = computed(
+  () => entity.value?.attributes.current_temperature as number | undefined,
+);
 const targetTemp = computed(() => entity.value?.attributes.temperature as number | undefined);
-const targetTempHigh = computed(() => entity.value?.attributes.target_temp_high as number | undefined);
-const targetTempLow = computed(() => entity.value?.attributes.target_temp_low as number | undefined);
+const targetTempHigh = computed(
+  () => entity.value?.attributes.target_temp_high as number | undefined,
+);
+const targetTempLow = computed(
+  () => entity.value?.attributes.target_temp_low as number | undefined,
+);
 
 const currentTempDisplay = computed(() =>
   currentTemp.value != null ? `${Math.round(currentTemp.value)}` : '—',

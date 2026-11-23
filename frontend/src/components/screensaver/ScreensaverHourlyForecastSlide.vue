@@ -45,7 +45,6 @@ const hours = computed(() => {
 <style lang="scss" scoped>
 @use '../../css/weather-slide';
 
-
 .hourly-row {
   display: flex;
   gap: 8px;

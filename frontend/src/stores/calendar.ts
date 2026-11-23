@@ -12,10 +12,13 @@ export const useCalendarStore = defineStore('calendar', () => {
   const events = ref<Record<string, CalendarEvent[]>>({});
 
   // Non-reactive: keyed by entityId
-  const subs = new Map<string, {
-    unsubPromise: Promise<() => Promise<void>> | null;
-    refCount: number;
-  }>();
+  const subs = new Map<
+    string,
+    {
+      unsubPromise: Promise<() => Promise<void>> | null;
+      refCount: number;
+    }
+  >();
 
   function doSubscribe(entityId: string): Promise<() => Promise<void>> {
     // Window starts at local midnight so today's earlier events are included.
@@ -24,7 +27,9 @@ export const useCalendarStore = defineStore('calendar', () => {
     const end = new Date(start);
     end.setDate(end.getDate() + DAYS_AHEAD);
     return haStore.subscribeMessage<{ events: CalendarEvent[] }>(
-      (msg) => { events.value[entityId] = msg.events ?? []; },
+      (msg) => {
+        events.value[entityId] = msg.events ?? [];
+      },
       {
         type: 'calendar/event/subscribe',
         entity_id: entityId,
@@ -63,7 +68,10 @@ export const useCalendarStore = defineStore('calendar', () => {
   function subscribe(entityId: string): void {
     if (!entityId) return;
     const existing = subs.get(entityId);
-    if (existing) { existing.refCount++; return; }
+    if (existing) {
+      existing.refCount++;
+      return;
+    }
 
     const unsubPromise = haStore.connected ? doSubscribe(entityId) : null;
     subs.set(entityId, { unsubPromise, refCount: 1 });
