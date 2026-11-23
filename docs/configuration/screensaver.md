@@ -147,6 +147,7 @@ Overlays are drawn on top of the slides. The clock, the current weather and the 
 | `alerts` | Top left | `full`, `hidden` | One badge per active [weather alert](weather-alerts.md). Tap one for details |
 | `next_event` | Top left | `full`, `compact`, `hidden` | The next calendar event(s). Not shown by default. See [Next event](#next-event) |
 | `now_playing` | Bottom left | `full`, `compact`, `hidden` | What a media player is playing. Not shown by default. See [Now playing](#now-playing) |
+| `chips` | Top right | `full`, `compact`, `hidden` | Small icon + state pills for chosen entities. Not shown by default. See [Chips](#chips) |
 
 An overlay that doesn't have a `compact` mode is shown in full when asked for `compact`.
 
@@ -288,6 +289,42 @@ screensaver:
     - type: now_playing
       entity: media_player.living_room
       region: top-left
+```
+
+### Chips
+
+`chips` shows a row of small pills, each with an entity's icon and state, like the indoor temperature or whether the front door is locked. They wrap onto more rows when there isn't room, keeping to the region's edge. List the entities under `entities`, as plain entity ids or with options:
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | | **Required.** The entity to show |
+| `name` | none | A label before the state |
+| `icon` | the entity's icon | MDI icon (`mdi-...`) |
+| `state` | the entity's state and unit | The text to show |
+| `color` | white | The icon's colour |
+| `decimals` | | Round a numeric state to this many decimal places |
+| `visibility` | | Conditions for showing this chip, the same as [widget visibility](widgets/index.md#visibility) |
+
+`name`, `icon`, `state` and `color` take text, a state map or a `{{ template }}`, the same as widget options. An entity that doesn't exist is left out and reported in [Issues](issues.md). `compact` makes the chips smaller and leaves out the names.
+
+```yaml
+screensaver:
+  overlays:
+    - type: clock
+    - type: weather
+    - type: alerts
+    - type: chips
+      entities:
+        - entity: sensor.indoor_temperature
+          name: Inside
+          decimals: 0
+        - entity: lock.front_door
+          color: { locked: '#66bb6a', unlocked: '#ef5350' }
+        - entity: cover.garage_door
+          visibility:
+            conditions:
+              - entity: cover.garage_door
+                state: open
 ```
 
 ## Backgrounds

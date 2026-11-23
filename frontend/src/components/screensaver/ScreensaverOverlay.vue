@@ -562,6 +562,7 @@ provideScreensaverContext({
 
 // Each region is a flex stack that owns the screen-edge margins. Regions let
 // taps through to the slides; interactive overlays turn pointer events back on.
+// `--region-justify` tells content that wraps (like chips) which edge to keep to.
 .screensaver-region {
   position: absolute;
   display: flex;
@@ -586,6 +587,7 @@ provideScreensaverContext({
   &--bottom-left {
     left: 24px;
     align-items: flex-start;
+    --region-justify: flex-start;
   }
 
   &--top-right,
@@ -593,6 +595,7 @@ provideScreensaverContext({
   &--bottom-right {
     right: 24px;
     align-items: flex-end;
+    --region-justify: flex-end;
   }
 
   // Side regions get half the width (less the margins and a gap), so the two
@@ -619,6 +622,7 @@ provideScreensaverContext({
     right: 24px;
     flex-direction: row;
     justify-content: center;
+    --region-justify: center;
   }
 
   &--top-center {

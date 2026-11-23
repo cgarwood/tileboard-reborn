@@ -8,16 +8,16 @@ When something needs attention, a badge with a count appears in the top bar, nex
 
 These are listed:
 
-| Source         | Examples                                                                                                                                                               |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Template       | A `{{ }}` template or `visibility` template that doesn't compile or throws when it runs. The failing expression is shown.                                              |
-| Action         | A service call Home Assistant rejected (unknown service, invalid data), an action tapped while disconnected, a `javascript` action that threw, an unknown action type. |
-| Config         | A failed **Reload Config**, widget `css` that can't be parsed, an unknown screensaver overlay type, region or mode.                                                    |
-| Home Assistant | Not connected for more than 10 seconds (with the reason, if there is one), sensor history that failed to load.                                                         |
-| Sendspin       | Not connected for more than 10 seconds, the player failing to load or connect.                                                                                         |
-| Resource       | A `resources` entry with a bad URL or unknown type, a stylesheet that failed to load.                                                                                  |
-| Screensaver    | Screensaver images that couldn't be loaded from the media source.                                                                                                      |
-| Events         | Subscribing to `tileboard` events failed.                                                                                                                              |
+| Source         | Examples                                                                                                                                                                                            |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Template       | A `{{ }}` template or `visibility` template that doesn't compile or throws when it runs. The failing expression is shown.                                                                           |
+| Action         | A service call Home Assistant rejected (unknown service, invalid data), an action tapped while disconnected, a `javascript` action that threw, an unknown action type.                              |
+| Config         | A failed **Reload Config**, widget `css` that can't be parsed, an unknown screensaver overlay type, region or mode, a `now_playing` overlay with no player, an unknown entity in a `chips` overlay. |
+| Home Assistant | Not connected for more than 10 seconds (with the reason, if there is one), sensor history that failed to load.                                                                                      |
+| Sendspin       | Not connected for more than 10 seconds, the player failing to load or connect.                                                                                                                      |
+| Resource       | A `resources` entry with a bad URL or unknown type, a stylesheet that failed to load.                                                                                                               |
+| Screensaver    | Screensaver images that couldn't be loaded from the media source.                                                                                                                                   |
+| Events         | Subscribing to `tileboard` events failed.                                                                                                                                                           |
 
 Each problem is listed once, however often it happens. Connection problems are removed as soon as the connection is back. Template and config issues are cleared when the config is reloaded. The list keeps the 50 most recent issues.
 

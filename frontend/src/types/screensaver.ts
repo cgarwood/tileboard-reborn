@@ -177,3 +177,25 @@ export interface NowPlayingOverlayConfig extends ScreensaverOverlayConfig {
   /** Show the album art. Default true. */
   artwork?: boolean;
 }
+
+/** One chip of a `chips` overlay. Text options take plain text, a state map or a `{{ template }}`. */
+export interface OverlayChipConfig {
+  entity: string;
+  /** Label before the state. Default none. */
+  name?: SlideText;
+  /** Default: the entity's icon. */
+  icon?: SlideText;
+  /** Default: the entity's state, with its unit. */
+  state?: SlideText;
+  /** Icon colour. Default white. */
+  color?: SlideText;
+  /** Round a numeric state to this many decimal places. */
+  decimals?: number;
+  visibility?: VisibilityConfig;
+}
+
+/** `type: chips`: a row of small icon + state pills. */
+export interface ChipsOverlayConfig extends ScreensaverOverlayConfig {
+  /** Entity ids, or chip configs. */
+  entities?: (string | OverlayChipConfig)[];
+}
