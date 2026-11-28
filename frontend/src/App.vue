@@ -35,6 +35,7 @@ import { stripReloadParam } from './utils/forceReload';
 import ScreensaverOverlay from './components/screensaver/ScreensaverOverlay.vue';
 import NotificationOverlay from './components/notifications/NotificationOverlay.vue';
 import { useNotificationsStore } from './stores/notifications';
+import { NOTIFICATION_ACTION_EVENT } from './utils/notificationData';
 import { useMoreInfoStore } from './stores/more-info';
 import type { ScreensaverConfig } from './types/screensaver';
 import type { WeatherAlertConfig, SendSpinConfig, EventsConfig } from './types/config';
@@ -79,6 +80,7 @@ interface TileboardEvent {
 }
 
 let unsubTileboardEvents: (() => Promise<void>) | null = null;
+let unsubNotificationActions: (() => Promise<void>) | null = null;
 
 function handleTileboardEvent(event: TileboardEvent, eventsConfig: EventsConfig[]) {
   const { command, ...rest } = event.data;
@@ -128,6 +130,11 @@ watch(
       await unsubTileboardEvents();
       unsubTileboardEvents = null;
     }
+    if (unsubNotificationActions) {
+      await unsubNotificationActions();
+      unsubNotificationActions = null;
+    }
+    if (connected && notificationsStore.enabled) void subscribeNotificationActions();
     const eventsConfig = (configStore.config?.events as EventsConfig[] | undefined) ?? [];
     // Events the config asked for itself; notifications are on by default, so they don't count
     const explicit = eventsConfig.length > 0 || !!configStore.config?.sendspin;
@@ -150,6 +157,18 @@ watch(
     }
   },
 );
+
+// An actionable notification answered on a phone (or another dashboard) closes it here too
+async function subscribeNotificationActions() {
+  try {
+    unsubNotificationActions = await haStore.subscribeHassEvents<{
+      data: Record<string, unknown>;
+    }>((event) => notificationsStore.resolveExternal(event.data), NOTIFICATION_ACTION_EVENT);
+  } catch (e) {
+    // Non-admin users can't subscribe to it; the tileboard subscription reports that already
+    console.warn('[Notifications] Failed to subscribe to notification actions', e);
+  }
+}
 
 function onActivity() {
   screensaverStore.onActivity();

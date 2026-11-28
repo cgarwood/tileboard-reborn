@@ -46,7 +46,7 @@ resources: [...]
 weather_alerts: {entity}
 sendspin: {server, name}
 events: [{command, action}]
-notifications: {duration} | false
+notifications: {duration, restriction} | false
 ```
 
 ## Pages
@@ -236,3 +236,5 @@ Built-in `tileboard` event command `notify` (no `events` entry needed). Event da
   event_data: {command: notify, title: Laundry, message: Washer is done, target: kitchen}
 ```
 info/warning: banner at the top, timed (default 10 s, `notifications.duration`), tap to dismiss, queued one at a time. critical: full-screen red card until Dismiss. Both show over the screensaver without stopping it. History: last 50, stored on the tablet (survives reloads), bell in the header with unread count (appears once one arrives; `header.notifications: false` hides it), also in the ⋮ menu. Read = banner tapped, critical dismissed, or history list closed. `notifications: false` ignores them. Needs an HA admin user (custom events).
+
+**Actionable** (Companion app syntax): event-data `data:` = the same block sent to `notify.mobile_app_*`. `data.actions[]`: `action` (ID; `URI` = link button, no event), `title`, `uri` (`entityId:<entity>` → more-info, `/<page id>` → page, `http(s)://` → open; `/lovelace/…` unsupported → Issue), `behavior: textInput` (+ `textInputButtonTitle`, `textInputPlaceholder`; text → `reply_text`), `destructive` (red), `authenticationRequired` (PIN/confirm of the restriction named by `notifications.restriction`, else a plain confirm). Other `data`: `tag` (same tag replaces; `message: clear_notification` + `tag` removes), `clickAction`/`url` (tapping the body opens it, same forms as `uri`), `notification_icon` (`mdi:x`), `timeout` (s), `sticky`/`persistent` (banner stays), `push.interruption-level` (`critical` → critical, `time-sensitive` → warning). Top-level `level`/`icon`/`duration` win; other keys ignored. A press fires `mobile_app_notification_action` with `action`, `reply_text`, `message`, `title`, `tag`, `action_N_key/_title/_uri`, `source: tileboard`, `sourceDeviceID` (TileBoard ID), `sourceDeviceName` (config `id` or server config name), so Companion-style `wait_for_trigger` automations work. Once answered (here, on another dashboard, or on a phone: any `mobile_app_notification_action` with a matching action ID) it closes everywhere and history shows the answer. Buttons also on the critical card and in history; the banner timer pauses while a reply is typed. Failed send → Issue, still answerable from history. Use unique IDs (`UNLOCK_{{ context.id }}`).

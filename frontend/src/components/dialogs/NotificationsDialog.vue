@@ -35,6 +35,7 @@
           <div class="notification-item__body">
             <div v-if="n.title" class="notification-item__title">{{ n.title }}</div>
             <div v-if="n.message" class="notification-item__message">{{ n.message }}</div>
+            <NotificationActions v-if="n.actions?.length" :notification="n" variant="list" />
             <div class="notification-item__meta">{{ timeAgo(n.time) }}</div>
           </div>
         </div>
@@ -60,6 +61,7 @@
 import { computed, ref } from 'vue';
 import { useMinuteClock } from '../../composables/useMinuteClock';
 import { notificationIcon, useNotificationsStore } from '../../stores/notifications';
+import NotificationActions from '../notifications/NotificationActions.vue';
 
 const emit = defineEmits<{ hide: [] }>();
 

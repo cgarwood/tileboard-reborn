@@ -30,7 +30,7 @@ Events with a `command` that isn't in the list are ignored.
 
 Two commands are built in and work without an entry in this list:
 
-- `notify` shows a text [notification](notifications.md).
+- `notify` shows a text [notification](notifications.md). It can have buttons that answer with a `mobile_app_notification_action` event, as the Companion app does.
 - `sendspin_announcement` is used by [Sendspin](sendspin.md#announcements) to show announcement text.
 
 ## Sending an Event from Home Assistant

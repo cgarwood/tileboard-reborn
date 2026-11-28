@@ -7,7 +7,7 @@
       class="notification-banner"
       :class="`notification--${store.banner.level}`"
       role="status"
-      @click="store.hideBanner(true)"
+      @click="tapBanner"
     >
       <q-icon :name="iconFor(store.banner)" size="28px" class="notification-banner__icon" />
       <div class="notification-banner__text">
@@ -17,14 +17,29 @@
         <div v-if="store.banner.message" class="notification-banner__message">
           {{ store.banner.message }}
         </div>
+        <NotificationActions
+          v-if="store.banner.actions?.length"
+          :notification="store.banner"
+          variant="banner"
+          @interacting="bannerHeld = $event"
+        />
       </div>
-      <div class="notification-banner__timer" :style="{ animationDuration: `${bannerMs}ms` }" />
+      <div
+        v-if="bannerTimed"
+        class="notification-banner__timer"
+        :style="{ animationDuration: `${bannerMs}ms` }"
+      />
     </div>
   </transition>
 
   <transition name="notification-critical">
     <div v-if="store.critical" class="notification-critical" role="alertdialog">
-      <div :key="store.critical.id" class="notification-critical__card">
+      <div
+        :key="store.critical.id"
+        class="notification-critical__card"
+        :class="{ 'notification-critical__card--link': store.critical.clickAction }"
+        @click="tapCritical"
+      >
         <q-icon :name="iconFor(store.critical)" class="notification-critical__icon" />
         <div v-if="store.critical.title" class="notification-critical__title">
           {{ store.critical.title }}
@@ -36,6 +51,11 @@
           {{ formatTime(store.critical.time) }}
           <template v-if="store.criticalCount > 1"> · {{ store.criticalCount - 1 }} more</template>
         </div>
+        <NotificationActions
+          v-if="store.critical.actions?.length"
+          :notification="store.critical"
+          variant="card"
+        />
         <q-btn
           unelevated
           no-caps
@@ -44,7 +64,7 @@
           text-color="black"
           label="Dismiss"
           class="notification-critical__dismiss"
-          @click="store.dismissCritical()"
+          @click.stop="store.dismissCritical()"
         />
       </div>
     </div>
@@ -52,10 +72,31 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { notificationIcon as iconFor, useNotificationsStore } from '../../stores/notifications';
+import { useNotificationResponse } from '../../composables/useNotificationResponse';
+import NotificationActions from './NotificationActions.vue';
 
 const store = useNotificationsStore();
+const { openUri } = useNotificationResponse();
+
+/** Someone is typing a reply in the banner, so it shouldn't time out. */
+const bannerHeld = ref(false);
+/** Sticky banners stay until acted on; the others time out unless a reply is being typed. */
+const bannerTimed = computed(() => !!store.banner && !store.banner.sticky && !bannerHeld.value);
+
+function tapBanner() {
+  const uri = store.banner?.clickAction;
+  store.hideBanner(true);
+  if (uri) openUri(uri);
+}
+
+function tapCritical() {
+  const uri = store.critical?.clickAction;
+  if (!uri) return;
+  store.dismissCritical();
+  openUri(uri);
+}
 
 function formatTime(time: number) {
   return new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -67,9 +108,14 @@ const bannerMs = computed(() => (store.banner ? store.bannerDuration(store.banne
 let timer: ReturnType<typeof setTimeout> | null = null;
 watch(
   () => store.banner?.id,
-  (id) => {
+  () => (bannerHeld.value = false),
+);
+// Restarts from the full duration when a reply is abandoned
+watch(
+  [() => store.banner?.id, bannerTimed],
+  ([id, timed]) => {
     if (timer) clearTimeout(timer);
-    timer = id ? setTimeout(() => store.hideBanner(false), bannerMs.value) : null;
+    timer = id && timed ? setTimeout(() => store.hideBanner(false), bannerMs.value) : null;
   },
   { immediate: true },
 );
@@ -185,6 +231,10 @@ onUnmounted(() => {
     text-align: center;
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
     animation: notification-pulse 2s ease-in-out infinite;
+
+    &--link {
+      cursor: pointer;
+    }
   }
 
   &__icon {
