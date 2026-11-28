@@ -84,14 +84,8 @@ let unsubNotificationActions: (() => Promise<void>) | null = null;
 
 function handleTileboardEvent(event: TileboardEvent, eventsConfig: EventsConfig[]) {
   const { command, ...rest } = event.data;
-  // Built-in: text for the next Sendspin announcement, shown in the now-playing bar.
-  if (command === 'sendspin_announcement') {
-    if (configStore.config?.sendspin && typeof rest.message === 'string') {
-      sendspinStore.queueAnnouncement(rest.message);
-    }
-    return;
-  }
-  // Built-in: a text notification (banner, or a card for critical), see notifications store
+  // Built-in: a notification (banner, or a card for critical), optionally paired with a Sendspin
+  // announcement; see the notifications store
   if (command === 'notify') {
     notificationsStore.receive(rest);
     return;

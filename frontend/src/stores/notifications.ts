@@ -5,9 +5,11 @@ import type { NotificationsConfig } from '../types/config';
 import { getTileboardId } from '../utils/tileboardId';
 import { serverConfigName } from '../utils/serverConfigs';
 import { useHomeAssistantStore } from './home-assistant';
+import { useSendspinStore } from './sendspin';
 import {
   CLEAR_NOTIFICATION,
   NOTIFICATION_ACTION_EVENT,
+  TTS_MESSAGE,
   URI_ACTION,
   buildActionEvent,
   normalizeIcon,
@@ -37,7 +39,15 @@ export interface TileboardNotification {
   sticky?: boolean | undefined;
   /** Set once an action was pressed here or elsewhere, or it was cleared. Disables its actions. */
   resolved?: NotificationResolution | undefined;
+  /** A Sendspin announcement played on this tablet with it. */
+  spoken?: boolean | undefined;
 }
+
+/**
+ * `announce`: `with` pairs it with the next Sendspin announcement on this tablet, while still
+ * showing it right away. `only` shows it only once an announcement starts here.
+ */
+type AnnounceMode = 'with' | 'only';
 
 export interface NotificationResolution {
   /** Title of the action pressed, or "Cleared". */
@@ -50,6 +60,8 @@ export interface NotificationResolution {
 const STORAGE_KEY = 'tileboard:notifications';
 const MAX_HISTORY = 50;
 const DEFAULT_DURATION_S = 10;
+/** How long a notification waits for its announcement to start playing on this tablet. */
+const ANNOUNCEMENT_MAX_WAIT_MS = 60_000;
 const LEVELS: NotificationLevel[] = ['info', 'warning', 'critical'];
 
 function loadHistory(): TileboardNotification[] {
@@ -74,6 +86,7 @@ export function notificationIcon(n: TileboardNotification): string {
 }
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+const bool = (v: unknown) => v === true || v === 'true';
 
 /** Has actions that nobody has answered yet. */
 export function isPending(n: TileboardNotification): boolean {
@@ -83,6 +96,7 @@ export function isPending(n: TileboardNotification): boolean {
 export const useNotificationsStore = defineStore('notifications', () => {
   const configStore = useConfigStore();
   const haStore = useHomeAssistantStore();
+  const sendspinStore = useSendspinStore();
 
   /** Newest first. Saved on the tablet so a reload doesn't lose what arrived overnight. */
   const history = ref<TileboardNotification[]>(loadHistory());
@@ -100,6 +114,15 @@ export const useNotificationsStore = defineStore('notifications', () => {
   const banner = computed(() => bannerQueue.value[0] ?? null);
   const critical = computed(() => criticalQueue.value[0] ?? null);
   const unreadCount = computed(() => history.value.filter((n) => !n.read).length);
+
+  /** The notification whose Sendspin announcement is playing now. */
+  const speakingId = ref<string | null>(null);
+  /**
+   * Notifications sent with `announce`, waiting for their announcement to start on this tablet,
+   * oldest first. Music Assistant streams announcements without any text, so they're paired in
+   * arrival order. `only` ones aren't shown until then, and are dropped if it never starts here.
+   */
+  let awaitingAudio: { n: TileboardNotification; mode: AnnounceMode; at: number }[] = [];
 
   watch(
     history,
@@ -140,8 +163,15 @@ export const useNotificationsStore = defineStore('notifications', () => {
     if (!enabled.value || !isTargeted(data.target)) return false;
     // The Companion app's `data` block (actions, tag, …) nested in the event data
     const companion = parseCompanionData(data.data);
-    const message = str(data.message);
     const title = str(data.title);
+    let message = str(data.message);
+    let announce: AnnounceMode | undefined =
+      data.announce === 'only' ? 'only' : bool(data.announce) ? 'with' : undefined;
+    // Android Companion app TTS: `message: TTS` speaks `data.tts_text`. Show that text instead.
+    if (message === TTS_MESSAGE && companion.ttsText) {
+      message = companion.ttsText;
+      announce ??= 'with';
+    }
 
     if (message === CLEAR_NOTIFICATION) {
       if (!companion.tag) return false;
@@ -149,6 +179,8 @@ export const useNotificationsStore = defineStore('notifications', () => {
       return true;
     }
     if (!message && !title) return false;
+    // Without a Sendspin player, no announcement can ever play here
+    if (announce === 'only' && !configStore.config?.sendspin) return false;
 
     const level = LEVELS.includes(data.level as NotificationLevel)
       ? (data.level as NotificationLevel)
@@ -169,22 +201,64 @@ export const useNotificationsStore = defineStore('notifications', () => {
       sticky: companion.sticky || undefined,
     };
 
-    // Like on a phone, a notification with the same tag replaces the old one
-    let older = history.value;
-    if (notification.tag) {
-      const tag = notification.tag;
-      unqueue((n) => n.tag === tag);
-      older = older.filter((n) => n.tag !== tag);
-    }
-    history.value = [notification, ...older].slice(0, MAX_HISTORY);
-    if (level === 'critical') criticalQueue.value.push(notification);
-    else bannerQueue.value.push(notification);
+    if (announce) awaitingAudio.push({ n: notification, mode: announce, at: Date.now() });
+    if (announce !== 'only') show(notification);
+    // The event normally arrives before the announcement starts, but it can arrive just after
+    if (announce && sendspinStore.isAnnouncement && !speakingId.value) startSpeaking();
     return true;
   }
+
+  /** Adds it to the history and puts it on screen (banner or critical card). */
+  function show(n: TileboardNotification) {
+    // Like on a phone, a notification with the same tag replaces the old one
+    let older = history.value;
+    if (n.tag) {
+      const tag = n.tag;
+      unqueue((q) => q.tag === tag);
+      older = older.filter((h) => h.tag !== tag);
+    }
+    history.value = [n, ...older].slice(0, MAX_HISTORY);
+    if (n.level === 'critical') criticalQueue.value.push(n);
+    else bannerQueue.value.push(n);
+  }
+
+  /** An announcement started playing: pairs it with the oldest notification waiting for one. */
+  function startSpeaking() {
+    const cutoff = Date.now() - ANNOUNCEMENT_MAX_WAIT_MS;
+    awaitingAudio = awaitingAudio.filter((a) => a.at >= cutoff);
+    for (let next = awaitingAudio.shift(); next; next = awaitingAudio.shift()) {
+      const { n, mode } = next;
+      if (mode === 'only') {
+        n.spoken = true;
+        show(n);
+      } else {
+        // Already shown: update the copy in the history (it may have been replaced or cleared since)
+        const live = history.value.find((h) => h.id === n.id);
+        if (!live) continue;
+        live.spoken = true;
+      }
+      speakingId.value = n.id;
+      // Put it in front, so what's on screen is what's being said
+      for (const queue of [bannerQueue, criticalQueue]) {
+        const i = queue.value.findIndex((q) => q.id === n.id);
+        if (i > 0) queue.value.unshift(...queue.value.splice(i, 1));
+      }
+      return;
+    }
+  }
+
+  watch(
+    () => sendspinStore.isAnnouncement,
+    (active) => {
+      speakingId.value = null;
+      if (active) startSpeaking();
+    },
+  );
 
   /** `clear_notification`: takes it off the screen and closes its actions. */
   function clearTag(tag: string) {
     unqueue((n) => n.tag === tag);
+    awaitingAudio = awaitingAudio.filter((a) => a.mode !== 'only' || a.n.tag !== tag);
     for (const n of history.value) {
       if (n.tag !== tag) continue;
       n.read = true;
@@ -281,6 +355,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     banner,
     critical,
     criticalCount: computed(() => criticalQueue.value.length),
+    speakingId,
     unreadCount,
     enabled,
     receive,

@@ -1,6 +1,6 @@
 # Notifications
 
-Home Assistant can show text notifications on your dashboards: a banner across the top of the screen for everyday messages, or a large card that stays until someone dismisses it for urgent ones. Notifications also show over the screensaver.
+Home Assistant can show notifications on your dashboards: a banner across the top of the screen for everyday messages, or a large card that stays until someone dismisses it for urgent ones. Notifications also show over the screensaver. They can have buttons, and they can be [spoken](#spoken-notifications) on a tablet with a [Sendspin](sendspin.md) player.
 
 ## Sending a Notification
 
@@ -24,6 +24,7 @@ actions:
 | `icon`     | MDI icon, e.g. `mdi-garage-open`. Defaults to an icon for the level.                                                   |
 | `duration` | Seconds the banner stays on screen (`info` and `warning` only). Defaults to the `notifications.duration` setting.      |
 | `target`   | Which dashboards show it: one name or a list. Leave it out to show it on every dashboard. See [Targeting](#targeting). |
+| `announce` | `true` or `only` pairs it with a Sendspin announcement. See [Spoken Notifications](#spoken-notifications).          |
 | `data`     | Buttons and other options, in the Home Assistant Companion app's format. See [Actionable Notifications](#actionable-notifications). |
 
 This is a built-in command: you don't need to add it to your [`events`](events.md) list. You can try it from **Developer Tools → Events** with `tileboard` as the event type.
@@ -50,6 +51,38 @@ Both appear over the screensaver without stopping it.
     message: Bedtime in 15 minutes
     target: [kids_room, playroom]
 ```
+
+## Spoken Notifications
+
+On a tablet with a [Sendspin](sendspin.md) player, a notification can go with a Music Assistant announcement (a chime, text-to-speech, or both). Music Assistant doesn't pass the announcement's text to the player, so send the text as a notification with `announce` just before playing the announcement:
+
+```yaml
+sequence:
+  - event: tileboard
+    event_data:
+      command: notify
+      title: Doorbell
+      message: Someone is at the front door
+      announce: true
+      target: kitchen
+  - action: music_assistant.play_announcement
+    target:
+      entity_id: media_player.tileboard_kitchen
+    data:
+      message: Someone is at the front door
+      tts_entity_id: tts.home_assistant_cloud
+```
+
+The notification appears as usual. When the announcement starts playing on the tablet, a speaker icon pulses on the banner or critical card, and a banner's countdown waits until the announcement ends. The history marks it with a bullhorn. Levels, buttons and tags work the same as for any other notification.
+
+`announce` can be:
+
+- `true`: the notification shows right away on the dashboards it targets, and is paired with the next announcement that plays on each of them.
+- `only`: the notification shows only on tablets where an announcement starts within the next minute, when it starts. Leave out `target` and every dashboard receives it, but only the tablets you played the announcement on show it. Dashboards without `sendspin` ignore it.
+
+Notifications are paired with announcements in the order they arrive, so send each notification just before its announcement. Announcements with no notification show nothing; the now-playing bar stays hidden while they play.
+
+The Android Companion app's text-to-speech format works too: `message: TTS` with the text in `data.tts_text` shows that text, as if it were sent with `announce: true`.
 
 ## Actionable Notifications
 
@@ -131,6 +164,7 @@ Use unique action IDs, such as `UNLOCK_{{ context.id }}` above. Otherwise an ans
 | `timeout`                       | Seconds the banner stays on screen. The top-level `duration` takes precedence. |
 | `sticky` / `persistent`         | `true` keeps the banner up until someone taps it or presses a button. |
 | `push: {interruption-level: …}` | `critical` shows the critical card, and `time-sensitive` a warning banner. The top-level `level` takes precedence. |
+| `tts_text`                      | With `message: TTS`, the text to show. See [Spoken Notifications](#spoken-notifications). |
 
 Other Companion app options (`group`, `channel`, `importance`, `ttl`, `priority`, `image`, `color`, …) are accepted and ignored.
 
@@ -177,4 +211,4 @@ Set `notifications: false` to ignore notifications on a dashboard.
 
 - Home Assistant only sends custom events like `tileboard` to administrator accounts, so the dashboard has to be logged in as an administrator to receive notifications and send answers.
 - Notifications sent while the dashboard is disconnected from Home Assistant are missed.
-- To also speak a message, pair the event with a text-to-speech or [Sendspin announcement](sendspin.md#announcements).
+- To also speak a message, see [Spoken Notifications](#spoken-notifications).

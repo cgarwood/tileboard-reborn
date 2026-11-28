@@ -22,23 +22,11 @@
           class="ss-bar__art"
         />
         <div v-else class="ss-bar__art-placeholder">
-          <q-icon
-            :name="store.isAnnouncement ? 'mdi-bullhorn' : 'mdi-music'"
-            size="20px"
-            color="grey-5"
-          />
-        </div>
-
-        <!-- Announcement text (TTS message sent from Home Assistant, if any) -->
-        <div v-if="store.isAnnouncement" class="ss-bar__info ss-bar__info--announcement">
-          <div v-if="store.announcementText" class="ss-bar__announcement">
-            {{ store.announcementText }}
-          </div>
-          <div v-else class="ss-bar__title">Announcement</div>
+          <q-icon name="mdi-music" size="20px" color="grey-5" />
         </div>
 
         <!-- Track info (click to open dialog) -->
-        <div v-else class="ss-bar__info" @click="dialogOpen = true">
+        <div class="ss-bar__info" @click="dialogOpen = true">
           <div class="ss-bar__title ellipsis">
             {{ store.metadata?.title ?? 'No media playing' }}
           </div>
@@ -46,7 +34,7 @@
         </div>
 
         <!-- Time -->
-        <div v-if="!store.isAnnouncement" class="ss-bar__time">
+        <div class="ss-bar__time">
           {{ formatMs(store.trackPositionMs) }}
           <span class="ss-bar__time-sep">/</span>
           {{ formatMs(store.trackDurationMs) }}
@@ -54,15 +42,7 @@
 
         <!-- Controls -->
         <div class="ss-bar__controls">
-          <q-btn
-            v-if="!store.isAnnouncement"
-            flat
-            round
-            dense
-            icon="mdi-skip-previous"
-            size="sm"
-            @click="store.previous()"
-          />
+          <q-btn flat round dense icon="mdi-skip-previous" size="sm" @click="store.previous()" />
           <q-btn
             flat
             round
@@ -71,15 +51,7 @@
             size="md"
             @click="store.togglePlayPause()"
           />
-          <q-btn
-            v-if="!store.isAnnouncement"
-            flat
-            round
-            dense
-            icon="mdi-skip-next"
-            size="sm"
-            @click="store.next()"
-          />
+          <q-btn flat round dense icon="mdi-skip-next" size="sm" @click="store.next()" />
         </div>
 
         <!-- Minimize -->
@@ -100,30 +72,18 @@ const store = useSendspinStore();
 const minimized = ref(!store.isPlaying);
 const dialogOpen = ref(false);
 
-const hasMedia = computed(() => store.isPlaying || store.metadata != null);
-
-// Auto-show bar when playback starts. If that playback turns out to be only an announcement (no
-// track title ever arrives), put the bar back the way it was once it ends.
-let minimizedBeforePlayback = false;
-let playedTrack = false;
-
-watch(
-  () => store.isPlaying,
-  (playing) => {
-    if (playing) {
-      minimizedBeforePlayback = minimized.value;
-      playedTrack = !!store.metadata?.title;
-      minimized.value = false;
-    } else if (!playedTrack) {
-      minimized.value = minimizedBeforePlayback;
-    }
-  },
+// Announcements (TTS, chimes) are shown by their notification, if one was sent, so the bar and
+// pill stay out of the way while one plays and come back as they were afterwards.
+const hasMedia = computed(
+  () => !store.isAnnouncement && (store.isPlaying || store.metadata != null),
 );
 
+// Auto-show the bar when a track starts. Its title can arrive just after playback starts, which
+// counts as an announcement until then.
 watch(
-  () => store.metadata?.title,
-  (title) => {
-    if (title && store.isPlaying) playedTrack = true;
+  () => store.isPlaying && !store.isAnnouncement,
+  (playingTrack) => {
+    if (playingTrack) minimized.value = false;
   },
 );
 
@@ -203,26 +163,6 @@ function formatMs(ms: number): string {
     &:hover {
       opacity: 0.8;
     }
-  }
-
-  &__info--announcement {
-    cursor: default;
-
-    &:hover {
-      opacity: 1;
-    }
-  }
-
-  // Long TTS messages wrap to two lines rather than being cut to one.
-  &__announcement {
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.3;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
   }
 
   &__title {

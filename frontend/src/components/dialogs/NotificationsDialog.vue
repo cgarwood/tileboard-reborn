@@ -36,7 +36,10 @@
             <div v-if="n.title" class="notification-item__title">{{ n.title }}</div>
             <div v-if="n.message" class="notification-item__message">{{ n.message }}</div>
             <NotificationActions v-if="n.actions?.length" :notification="n" variant="list" />
-            <div class="notification-item__meta">{{ timeAgo(n.time) }}</div>
+            <div class="notification-item__meta">
+              <q-icon v-if="n.spoken" name="mdi-bullhorn-outline" size="13px" title="Announced" />
+              {{ timeAgo(n.time) }}
+            </div>
           </div>
         </div>
       </div>
@@ -215,6 +218,9 @@ function onHide() {
   }
 
   &__meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     margin-top: 4px;
     font-size: 0.7rem;
     opacity: 0.55;

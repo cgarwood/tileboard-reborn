@@ -211,7 +211,7 @@ sendspin:
 ```
 The tablet registers as a Sendspin speaker. Its player ID is generated, not configured: `fk-<Fully Kiosk device id>` in Fully Kiosk, otherwise a random UUID kept in `localStorage`. A now-playing bar (prev/play-pause/next, can be minimized) appears while media is present. Tapping the title opens a player with shuffle, repeat and volume. The player reconnects automatically.
 
-Announcements: playback with no track title (e.g. `music_assistant.play_announcement`) shows a bullhorn and "Announcement", hides prev/next/time, and restores the bar's earlier minimized state when it ends. To show the TTS text, fire `event: tileboard` with `event_data: {command: sendspin_announcement, message: "..."}` just before the announcement. This is a built-in command, so no `events` entry is needed. A tablet shows the message only if an announcement starts on it within 60s; queued messages show in order, one per announcement.
+Announcements: playback with no track title (e.g. `music_assistant.play_announcement`) hides the bar and pill until it ends. Its text is shown by a `notify` event with `announce` (see Notifications); announcements without one show nothing.
 
 ## Events
 
@@ -222,7 +222,7 @@ events:
       action: navigate
       page: cameras
 ```
-Listens for HA events of type `tileboard`. Fire one with `event: tileboard`, `event_data: {command: show_cameras, ...}`. Unmatched commands are ignored (`notify` and `sendspin_announcement` are built in, see Notifications and Sendspin). Every open dashboard with a matching `command` reacts; there is no per-device targeting, so use a command name unique to one display's config. Extra event-data fields reach `javascript` actions as `data` (`data.brightness`). Other action types use their config as written. `more_info` needs an `entity` here (no widget to default to). Events fired while disconnected are missed. HA only sends custom events to admin users.
+Listens for HA events of type `tileboard`. Fire one with `event: tileboard`, `event_data: {command: show_cameras, ...}`. Unmatched commands are ignored (`notify` is built in, see Notifications). Every open dashboard with a matching `command` reacts; there is no per-device targeting, so use a command name unique to one display's config. Extra event-data fields reach `javascript` actions as `data` (`data.brightness`). Other action types use their config as written. `more_info` needs an `entity` here (no widget to default to). Events fired while disconnected are missed. HA only sends custom events to admin users.
 
 ## Issues
 
@@ -230,11 +230,13 @@ Problems are shown on the dashboard, not just the console. Issues dialog (header
 
 ## Notifications
 
-Built-in `tileboard` event command `notify` (no `events` entry needed). Event data: `message`, `title` (one required), `level` = `info` | `warning` | `critical`, `icon` (mdi-*; default per level), `duration` (s, banner only), `target` (name or list; matches the server config name from `?config=<name>`, the config's top-level `id`, or the TileBoard ID from Device Info; omitted = every dashboard).
+Built-in `tileboard` event command `notify` (no `events` entry needed). Event data: `message`, `title` (one required), `level` = `info` | `warning` | `critical`, `icon` (mdi-*; default per level), `duration` (s, banner only), `target` (name or list; matches the server config name from `?config=<name>`, the config's top-level `id`, or the TileBoard ID from Device Info; omitted = every dashboard), `announce` (`true` | `only`, see Spoken).
 ```yaml
 - event: tileboard
   event_data: {command: notify, title: Laundry, message: Washer is done, target: kitchen}
 ```
 info/warning: banner at the top, timed (default 10 s, `notifications.duration`), tap to dismiss, queued one at a time. critical: full-screen red card until Dismiss. Both show over the screensaver without stopping it. History: last 50, stored on the tablet (survives reloads), bell in the header with unread count (appears once one arrives; `header.notifications: false` hides it), also in the ⋮ menu. Read = banner tapped, critical dismissed, or history list closed. `notifications: false` ignores them. Needs an HA admin user (custom events).
+
+**Spoken** (Sendspin): send `notify` with `announce` just before `music_assistant.play_announcement` (MA passes no text to the player). `announce: true` = shown at once, paired with the next announcement that plays on this tablet; `only` = shown only when an announcement starts here within 60 s (send untargeted; dashboards without `sendspin` ignore it). Pairing is FIFO per tablet. While its announcement plays: pulsing speaker icon on the banner/critical card, banner countdown waits until it ends (then full `duration`), and it moves to the front of its queue. History marks it with a bullhorn. Announcements without a notification show nothing. Android Companion TTS (`message: TTS` + `data.tts_text`) = `tts_text` shown, as with `announce: true`.
 
 **Actionable** (Companion app syntax): event-data `data:` = the same block sent to `notify.mobile_app_*`. `data.actions[]`: `action` (ID; `URI` = link button, no event), `title`, `uri` (`entityId:<entity>` → more-info, `/<page id>` → page, `http(s)://` → open; `/lovelace/…` unsupported → Issue), `behavior: textInput` (+ `textInputButtonTitle`, `textInputPlaceholder`; text → `reply_text`), `destructive` (red), `authenticationRequired` (PIN/confirm of the restriction named by `notifications.restriction`, else a plain confirm). Other `data`: `tag` (same tag replaces; `message: clear_notification` + `tag` removes), `clickAction`/`url` (tapping the body opens it, same forms as `uri`), `notification_icon` (`mdi:x`), `timeout` (s), `sticky`/`persistent` (banner stays), `push.interruption-level` (`critical` → critical, `time-sensitive` → warning). Top-level `level`/`icon`/`duration` win; other keys ignored. A press fires `mobile_app_notification_action` with `action`, `reply_text`, `message`, `title`, `tag`, `action_N_key/_title/_uri`, `source: tileboard`, `sourceDeviceID` (TileBoard ID), `sourceDeviceName` (config `id` or server config name), so Companion-style `wait_for_trigger` automations work. Once answered (here, on another dashboard, or on a phone: any `mobile_app_notification_action` with a matching action ID) it closes everywhere and history shows the answer. Buttons also on the critical card and in history; the banner timer pauses while a reply is typed. Failed send → Issue, still answerable from history. Use unique IDs (`UNLOCK_{{ context.id }}`).

@@ -24,6 +24,13 @@
           @interacting="bannerHeld = $event"
         />
       </div>
+      <q-icon
+        v-if="store.banner.id === store.speakingId"
+        name="mdi-volume-high"
+        size="24px"
+        class="notification-speaking"
+        aria-label="Speaking"
+      />
       <div
         v-if="bannerTimed"
         class="notification-banner__timer"
@@ -41,6 +48,13 @@
         @click="tapCritical"
       >
         <q-icon :name="iconFor(store.critical)" class="notification-critical__icon" />
+        <q-icon
+          v-if="store.critical.id === store.speakingId"
+          name="mdi-volume-high"
+          size="32px"
+          class="notification-speaking notification-critical__speaking"
+          aria-label="Speaking"
+        />
         <div v-if="store.critical.title" class="notification-critical__title">
           {{ store.critical.title }}
         </div>
@@ -82,8 +96,17 @@ const { openUri } = useNotificationResponse();
 
 /** Someone is typing a reply in the banner, so it shouldn't time out. */
 const bannerHeld = ref(false);
-/** Sticky banners stay until acted on; the others time out unless a reply is being typed. */
-const bannerTimed = computed(() => !!store.banner && !store.banner.sticky && !bannerHeld.value);
+/**
+ * Sticky banners stay until acted on; the others time out unless a reply is being typed. The
+ * countdown waits for its announcement to finish, then starts from the full duration.
+ */
+const bannerTimed = computed(
+  () =>
+    !!store.banner &&
+    !store.banner.sticky &&
+    !bannerHeld.value &&
+    store.banner.id !== store.speakingId,
+);
 
 function tapBanner() {
   const uri = store.banner?.clickAction;
@@ -187,6 +210,22 @@ onUnmounted(() => {
   }
 }
 
+// Shown while the notification's Sendspin announcement plays
+.notification-speaking {
+  flex-shrink: 0;
+  animation: notification-speaking 1.2s ease-in-out infinite;
+}
+
+@keyframes notification-speaking {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
 @keyframes notification-timer {
   from {
     transform: scaleX(1);
@@ -239,6 +278,10 @@ onUnmounted(() => {
 
   &__icon {
     font-size: 5rem;
+  }
+
+  &__speaking {
+    margin-top: -8px;
   }
 
   &__title {

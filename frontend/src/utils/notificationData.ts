@@ -33,10 +33,14 @@ export interface CompanionFields {
   sticky: boolean;
   /** From iOS `push.interruption-level`. */
   level?: CompanionLevel | undefined;
+  /** Android's spoken text, sent with `message: TTS`. */
+  ttsText?: string | undefined;
 }
 
 /** `message` that removes the notification with the given `tag` instead of showing one. */
 export const CLEAR_NOTIFICATION = 'clear_notification';
+/** `message` that tells the Android Companion app to speak `data.tts_text` instead of showing it. */
+export const TTS_MESSAGE = 'TTS';
 /** Event the Companion app fires when an action is pressed. TileBoard fires the same one. */
 export const NOTIFICATION_ACTION_EVENT = 'mobile_app_notification_action';
 /** Action ID that opens `uri` rather than sending an event. */
@@ -95,6 +99,7 @@ export function parseCompanionData(data: unknown): CompanionFields {
         : interruption === 'time-sensitive'
           ? 'warning'
           : undefined,
+    ttsText: str(d.tts_text),
   };
 }
 

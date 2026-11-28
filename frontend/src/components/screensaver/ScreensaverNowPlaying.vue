@@ -92,15 +92,6 @@ const entityTrack = computed<Track | null>(() => {
 });
 
 const sendspinTrack = computed<Track | null>(() => {
-  if (sendspinStore.isAnnouncement) {
-    return {
-      title: sendspinStore.announcementText ?? 'Announcement',
-      subtitle: '',
-      artwork: null,
-      icon: 'mdi-bullhorn',
-      playing: true,
-    };
-  }
   const meta = sendspinStore.metadata;
   if (!meta?.title) return null;
   const playing = sendspinStore.isPlaying;
