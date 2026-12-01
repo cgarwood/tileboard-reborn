@@ -88,20 +88,31 @@ export interface SlideRequests {
   configured: OverlayRequests;
 }
 
-/** The overlay modes `slide` asks for. */
+const MODE_RANK: Record<OverlayMode, number> = { full: 0, compact: 1, hidden: 2 };
+
+/**
+ * The overlay modes `slide` asks for. `slideRequests` are the ones the slide
+ * component makes itself from its content (like the calendar slide asking for a
+ * compact clock when its events don't fit). They count as built-in requests:
+ * they only shrink an overlay, and a configured request overrides them.
+ */
 export function slideOverlayRequests(
   slide: Slide | undefined,
   familyRequests: Partial<Record<SlideFamily, OverlayRequests>>,
   ownRequests: OverlayRequests | undefined,
+  slideRequests?: OverlayRequests,
 ): SlideRequests {
   if (!slide) return { builtIn: {}, configured: {} };
+  const builtIn: OverlayRequests = { ...BUILT_IN_SLIDE_REQUESTS[slide.type] };
+  for (const [key, mode] of Object.entries(slideRequests ?? {})) {
+    const current = builtIn[key];
+    if (mode && (!current || MODE_RANK[mode] > MODE_RANK[current])) builtIn[key] = mode;
+  }
   return {
-    builtIn: BUILT_IN_SLIDE_REQUESTS[slide.type] ?? {},
+    builtIn,
     configured: { ...familyRequests[slideFamily(slide.type)], ...ownRequests },
   };
 }
-
-const MODE_RANK: Record<OverlayMode, number> = { full: 0, compact: 1, hidden: 2 };
 
 /**
  * The mode an overlay renders in while a slide is showing. A configured

@@ -32,11 +32,19 @@
             v-else-if="slide.type === 'calendar-today'"
             day="today"
             :events="todayEvents"
+            :active="index === currentSlide"
+            :requested-space="index === currentSlide ? requestedSpace : undefined"
+            :requested-overlays="slideRequestsFor(index, slide)"
+            @update:requested-overlays="(r) => setSlideRequests(index, slide, r)"
           />
           <ScreensaverCalendarSlide
             v-else-if="slide.type === 'calendar-tomorrow'"
             day="tomorrow"
             :events="tomorrowEvents"
+            :active="index === currentSlide"
+            :requested-space="index === currentSlide ? requestedSpace : undefined"
+            :requested-overlays="slideRequestsFor(index, slide)"
+            @update:requested-overlays="(r) => setSlideRequests(index, slide, r)"
           />
           <ScreensaverMenuSlide
             v-else-if="slide.type === 'menu' && menuStates[slide.index]?.menu"
@@ -143,18 +151,33 @@ const overlaysByRegion = computed(() => {
 
 const usedRegions = computed(() => OVERLAY_REGIONS.filter((r) => overlaysByRegion.value[r]));
 
+// Requests slide components make from their content (see slideOverlayRequests),
+// by slide index. Kept here rather than in the slide, so they survive the slide
+// unmounting and apply as soon as it's shown again, without the overlays
+// flickering back to their base modes first. Tagged with the slide type, since
+// an index can hold a different slide after the list changes.
+const slideRequests = ref<Record<number, { type: Slide['type']; requests: OverlayRequests }>>({});
+
+function slideRequestsFor(index: number, slide: Slide): OverlayRequests | undefined {
+  const entry = slideRequests.value[index];
+  return entry?.type === slide.type ? entry.requests : undefined;
+}
+
+function setSlideRequests(index: number, slide: Slide, requests: OverlayRequests) {
+  slideRequests.value[index] = { type: slide.type, requests };
+}
+
 // The active slide can ask for overlays to be compact or hidden (see
 // overlayMode for the rules). Failing `visibility` hides an overlay regardless. A mode change
 // cross-fades the overlay over the same 1s as the slides; the outgoing copy is
 // taken out of the layout at once, so the region measures its new size
 // straight away and slides re-fit only once.
-const overlayModes = computed(() => {
-  const slide = allSlides.value[currentSlide.value];
+function modesFor(slide: Slide | undefined, fromSlide: OverlayRequests | undefined) {
   let own: OverlayRequests | undefined;
   if (slide?.type === 'menu') own = menuConfigs[slide.index]?.overlays;
   else if (slide?.type === 'custom') own = customConfigs[slide.index]?.overlays;
   else if (slide?.type === 'now_playing') own = nowPlayingConfigs[slide.index]?.overlays;
-  const requests = slideOverlayRequests(slide, store.slideOverlays, own);
+  const requests = slideOverlayRequests(slide, store.slideOverlays, own, fromSlide);
   const modes: Record<number, OverlayMode> = {};
   for (const { key, config } of placedOverlays.value) {
     modes[key] = evaluateVisibility(config.visibility, haStore.states)
@@ -162,7 +185,15 @@ const overlayModes = computed(() => {
       : 'hidden';
   }
   return modes;
+}
+
+const overlayModes = computed(() => {
+  const slide = allSlides.value[currentSlide.value];
+  return modesFor(slide, slide && slideRequestsFor(currentSlide.value, slide));
 });
+
+// The modes the active slide would get without its own content-based requests.
+const unrequestedModes = computed(() => modesFor(allSlides.value[currentSlide.value], undefined));
 
 // --- Space reservation ---
 // Slides keep their content clear of the overlays by padding with the insets
@@ -188,9 +219,27 @@ function setRegionEl(region: OverlayRegion, el: HTMLElement | null) {
   }
 }
 
+// The top/bottom-center insets measured for each combination of their overlays'
+// modes, so the space a slide's requests free up is known even while they apply.
+// Cleared when the screen changes size.
+const centerInsetCache = ref(new Map<string, number>());
+let measuredSize = '';
+
+function centerInsetKey(
+  region: 'top-center' | 'bottom-center',
+  modes: Record<number, OverlayMode>,
+) {
+  return `${region}:${(overlaysByRegion.value[region] ?? []).map((o) => modes[o.key]).join(',')}`;
+}
+
 function measureInsets() {
   const overlay = overlayEl.value?.getBoundingClientRect();
   if (!overlay) return;
+  const size = `${overlay.width}x${overlay.height}`;
+  if (size !== measuredSize) {
+    measuredSize = size;
+    centerInsetCache.value = new Map();
+  }
   // Distance from the screen edge to the region's far side, plus a gap; 0 when it's empty.
   const span = (region: OverlayRegion, distance: (r: DOMRect) => number) => {
     const r = regionEls.get(region)?.getBoundingClientRect();
@@ -208,7 +257,37 @@ function measureInsets() {
     'corner-top': Math.max(top('top-left'), top('top-right')),
     'corner-bottom': Math.max(bottom('bottom-left'), bottom('bottom-right')),
   };
+  centerInsetCache.value.set(
+    centerInsetKey('top-center', overlayModes.value),
+    insets.value['inset-top']!,
+  );
+  centerInsetCache.value.set(
+    centerInsetKey('bottom-center', overlayModes.value),
+    insets.value['inset-bottom']!,
+  );
 }
+
+/**
+ * How much height the active slide's own requests free up at the top and bottom
+ * centre right now (0 when it has none), so it can judge its layout against the
+ * space it would have without them. Undefined while that isn't known yet.
+ */
+const requestedSpace = computed<number | undefined>(() => {
+  const live = insets.value;
+  if (!live) return undefined;
+  let space = 0;
+  for (const [region, name] of [
+    ['top-center', 'inset-top'],
+    ['bottom-center', 'inset-bottom'],
+  ] as const) {
+    const key = centerInsetKey(region, unrequestedModes.value);
+    if (key === centerInsetKey(region, overlayModes.value)) continue;
+    const unrequested = centerInsetCache.value.get(key);
+    if (unrequested === undefined) return undefined;
+    space += unrequested - live[name]!;
+  }
+  return space;
+});
 
 // Unset until measured, so slides fall back to their defaults for the first frame.
 const insetStyle = computed(() => {
@@ -232,6 +311,10 @@ onMounted(() => {
   regionObserver = new ResizeObserver(measureInsets);
   if (overlayEl.value) regionObserver.observe(overlayEl.value);
   regionEls.forEach((el) => regionObserver!.observe(el));
+  // A mode change that leaves a region the same size isn't seen by the observer,
+  // but its size still needs recording under the new modes. Set up here because
+  // overlayModes reads slide state declared further down.
+  watch(() => JSON.stringify(overlayModes.value), measureInsets, { flush: 'post' });
 });
 
 onUnmounted(() => regionObserver?.disconnect());

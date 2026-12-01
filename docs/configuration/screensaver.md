@@ -39,6 +39,8 @@ screensaver:
 
 Each `calendars` entry takes `entity` (required), plus optional `name` and `color`, the same as the [calendar widget](widgets/calendar.md#calendar-entry-options). A "Today's Events" slide is shown when any calendar has events today, and a "Tomorrow's Events" slide when any has events tomorrow.
 
+The events are listed in one column while they fit above the clock. When they don't, they're split into two columns (if the screen is wide enough), and if that still doesn't fit, the slide asks for a compact clock. This is worked out from the space on your screen, so a bigger tablet fits more before it splits. Set `slide_overlays: { calendar: { clock: full } }` to keep the full clock regardless.
+
 ## Menus
 
 Each `menus` entry adds a slide showing that day's menu with every section and its sides. It takes the same options as the [menu widget](widgets/menu.md#properties): `entity` (required), `title`, `source`, `tomorrow_entity`, `switch_at`, `fallback_to_tomorrow`, `hide_sections` and `attribute`. `title` defaults to the entity's friendly name.
@@ -249,6 +251,7 @@ Slides can ask for an overlay to be compact or hidden while they're showing. The
 |---|---|
 | Menu | `clock: compact`, so more of the menu fits |
 | Current conditions | `weather: hidden`, since the slide shows the same thing |
+| Calendar | `clock: compact`, only when the events don't fit in two columns above the full clock (see [Calendars](#calendars)) |
 | Now Playing | `clock: compact` and `now_playing: hidden`, since the slide is a bigger version of that overlay |
 
 These defaults only ever shrink an overlay. They never show one your `overlays` list hides.
