@@ -51,6 +51,11 @@
             :css="customConfigs[slide.index]?.css"
             :slide-class="customConfigs[slide.index]?.class"
           />
+          <ScreensaverNowPlayingSlide
+            v-else-if="slide.type === 'now_playing' && nowPlayingConfigs[slide.index]"
+            :config="nowPlayingConfigs[slide.index]!"
+            :active="index === currentSlide"
+          />
         </template>
       </div>
     </div>
@@ -100,6 +105,7 @@ import ScreensaverDailyForecastSlide from './ScreensaverDailyForecastSlide.vue';
 import ScreensaverCalendarSlide from './ScreensaverCalendarSlide.vue';
 import ScreensaverMenuSlide from './ScreensaverMenuSlide.vue';
 import ScreensaverCustomSlide from './ScreensaverCustomSlide.vue';
+import ScreensaverNowPlayingSlide from './ScreensaverNowPlayingSlide.vue';
 import { useMenu } from '../../composables/useMenu';
 import { useCustomSlide } from '../../composables/useCustomSlide';
 import {
@@ -117,6 +123,7 @@ import {
 } from '../../utils/screensaverOverlays';
 import { evaluateVisibility } from '../../composables/useVisibility';
 import { provideScreensaverContext } from '../../composables/useScreensaverContext';
+import { useMediaPlayer } from '../../composables/useMediaPlayer';
 
 const store = useScreensaverStore();
 const haStore = useHomeAssistantStore();
@@ -146,6 +153,7 @@ const overlayModes = computed(() => {
   let own: OverlayRequests | undefined;
   if (slide?.type === 'menu') own = menuConfigs[slide.index]?.overlays;
   else if (slide?.type === 'custom') own = customConfigs[slide.index]?.overlays;
+  else if (slide?.type === 'now_playing') own = nowPlayingConfigs[slide.index]?.overlays;
   const requests = slideOverlayRequests(slide, store.slideOverlays, own);
   const modes: Record<number, OverlayMode> = {};
   for (const { key, config } of placedOverlays.value) {
@@ -329,6 +337,56 @@ const customSlides = computed<Slide[]>(() =>
   ),
 );
 
+// --- Now playing ---
+// One slide per configured player, present only while it plays (or is paused, with `paused`).
+
+const nowPlayingConfigs = store.nowPlaying;
+const nowPlayingPlayers = nowPlayingConfigs.map((config) => useMediaPlayer(() => config.entity));
+
+// Players often pass through `buffering` or `idle` between tracks, so a slide is only dropped once
+// playback has stayed stopped for a few seconds. Otherwise a takeover would flicker out and back.
+const NOW_PLAYING_HIDE_DELAY = 5000;
+const nowPlayingShown = ref<boolean[]>(nowPlayingConfigs.map(() => false));
+const nowPlayingHideTimers: (ReturnType<typeof setTimeout> | null)[] = [];
+
+nowPlayingPlayers.forEach((player, index) => {
+  const wanted = () => {
+    const state = player.state.value;
+    if (state === 'playing' || state === 'buffering') return true;
+    return nowPlayingConfigs[index]?.paused === true && state === 'paused';
+  };
+  watch(
+    wanted,
+    (want) => {
+      const timer = nowPlayingHideTimers[index];
+      if (timer) clearTimeout(timer);
+      nowPlayingHideTimers[index] = null;
+      if (want) nowPlayingShown.value[index] = true;
+      else if (nowPlayingShown.value[index]) {
+        nowPlayingHideTimers[index] = setTimeout(() => {
+          nowPlayingShown.value[index] = false;
+        }, NOW_PLAYING_HIDE_DELAY);
+      }
+    },
+    { immediate: true },
+  );
+});
+
+onUnmounted(() => nowPlayingHideTimers.forEach((timer) => timer && clearTimeout(timer)));
+
+const nowPlayingSlides = computed<Slide[]>(() =>
+  nowPlayingShown.value.flatMap((shown, index) =>
+    shown ? [{ type: 'now_playing' as const, index }] : [],
+  ),
+);
+
+/** Slides of players with `takeover`: while any is showing, they're the whole rotation. */
+const takeoverSlides = computed(() =>
+  nowPlayingSlides.value.filter(
+    (slide) => slide.type === 'now_playing' && nowPlayingConfigs[slide.index]?.takeover === true,
+  ),
+);
+
 // --- Backgrounds ---
 
 const weatherBackground = useSlideBackground(
@@ -395,8 +453,10 @@ const calendarSlides = computed<Slide[]>(() => {
 });
 
 const allSlides = computed<Slide[]>(() => {
+  if (takeoverSlides.value.length) return takeoverSlides.value;
   const photos = store.slides;
   const special = [
+    ...nowPlayingSlides.value,
     ...weatherSlides.value,
     ...calendarSlides.value,
     ...menuSlides.value,
@@ -420,10 +480,13 @@ watch(allSlides, (slides) => {
 // --- Per-slide duration ---
 const currentSlideDuration = computed(() => {
   const slide = allSlides.value[currentSlide.value];
-  if (slide?.type === 'custom') {
-    const seconds = customConfigs[slide.index]?.duration;
-    if (seconds && seconds > 0) return seconds * 1000;
-  }
+  const seconds =
+    slide?.type === 'custom'
+      ? customConfigs[slide.index]?.duration
+      : slide?.type === 'now_playing'
+        ? nowPlayingConfigs[slide.index]?.duration
+        : undefined;
+  if (seconds && seconds > 0) return seconds * 1000;
   return slide?.type !== 'image' ? store.slideSpeedMs * 2 : store.slideSpeedMs;
 });
 
@@ -449,6 +512,7 @@ function goToSlide(index: number) {
 
 function scheduleNextSlide() {
   if (slideTimer) clearTimeout(slideTimer);
+  slideTimer = null;
   if (allSlides.value.length <= 1) return;
   slideTimer = setTimeout(() => {
     goToSlide(currentSlide.value + 1);

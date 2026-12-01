@@ -1,6 +1,6 @@
 # Screensaver
 
-TileBoard Reborn includes a screensaver feature that can be configured to display a rotating series of images like a digital picture frame, along with current weather conditions, weather forecasts, upcoming calendar events, menus, and slides of your own design.
+TileBoard Reborn includes a screensaver feature that can be configured to display a rotating series of images like a digital picture frame, along with current weather conditions, weather forecasts, upcoming calendar events, menus, what's playing, and slides of your own design.
 
 ## Example Configuration
 
@@ -30,6 +30,9 @@ screensaver:
       header: Joke of the Day
       icon: mdi-emoticon-happy-outline
       text: '{{ state }}'
+  # (Optional) A "Now Playing" slide while a media player plays.
+  now_playing:
+    - entity: media_player.living_room
 ```
 
 ## Calendars
@@ -43,6 +46,34 @@ Each `menus` entry adds a slide showing that day's menu with every section and i
 The slide follows the same rules as the widget for choosing between today's and tomorrow's menu, and is left out when that day has no menu.
 
 A `menus` entry can also take `background`, which overrides `backgrounds.menu` for that slide. See [Backgrounds](#backgrounds). It can also take `overlays`, to shrink or hide the clock and weather while its slide shows. See [Overlays](#overlays).
+
+## Now Playing
+
+Each `now_playing` entry adds a full-screen slide for one media player while it plays: large album art over a blurred copy of it, the title, artist and album, a progress bar, and previous / play-pause / next buttons. In landscape the art is on the left with everything else beside it; in portrait they're stacked.
+
+```yaml
+screensaver:
+  now_playing:
+    - entity: media_player.everywhere
+      takeover: true
+    - entity: media_player.living_room_appletv
+      paused: true
+      controls: false
+```
+
+| Key | Default | Description |
+|---|---|---|
+| `entity` | — | The `media_player` to show (required) |
+| `takeover` | `false` | While it plays, show only this slide (and any other playing `takeover` slides) instead of the normal rotation. The rotation resumes when playback stops. |
+| `paused` | `false` | Keep the slide while paused, not only while playing. |
+| `controls` | `true` | Show previous, play/pause and next buttons. Tapping one doesn't close the screensaver. Buttons the player doesn't support are hidden. |
+| `up_next` | `true` | Show the next item in the queue, for [Music Assistant](https://music-assistant.io) players. |
+| `duration` | 2 × `slide_duration` | Seconds on screen when it's part of the rotation |
+| `overlays` | — | Overlay modes while this slide shows. See [Slide requests](#slide-requests). |
+
+- The slide appears as soon as playback starts, and leaves 5 seconds after it stops, so the short pauses between tracks don't remove it.
+- Without `takeover`, it joins the weather, calendar and other info slides in the rotation.
+- **Up Next:** Home Assistant's `music_assistant.get_queue` provides only the next item and the queue length, not the whole queue, so the slide shows that one item and how many follow it. For players from other integrations, the Up Next section is left out.
 
 ## Custom Slides
 
@@ -220,10 +251,11 @@ Slides can ask for an overlay to be compact or hidden while they're showing. The
 |---|---|
 | Menu | `clock: compact`, so more of the menu fits |
 | Current conditions | `weather: hidden`, since the slide shows the same thing |
+| Now Playing | `clock: compact` and `now_playing: hidden`, since the slide is a bigger version of that overlay |
 
 These defaults only ever shrink an overlay. They never show one your `overlays` list hides.
 
-Change these, or add your own, with `slide_overlays` for every slide of a kind (`image`, `weather`, `calendar`, `menu` or `custom`), and `overlays` on a single menu or custom slide. A slide's own `overlays` win over `slide_overlays`, which wins over the overlay's `mode` and the defaults. Requests are keyed by overlay type (`clock`), or by `id` to target one overlay; an `id` request wins over a type request:
+Change these, or add your own, with `slide_overlays` for every slide of a kind (`image`, `weather`, `calendar`, `menu`, `custom` or `now_playing`), and `overlays` on a single menu, custom or now playing slide. A slide's own `overlays` win over `slide_overlays`, which wins over the overlay's `mode` and the defaults. Requests are keyed by overlay type (`clock`), or by `id` to target one overlay; an `id` request wins over a type request:
 
 ```yaml
 screensaver:

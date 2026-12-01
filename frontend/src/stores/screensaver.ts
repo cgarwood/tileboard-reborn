@@ -1,10 +1,33 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import { ref, watch } from 'vue';
-import type { HABrowseMediaResult, ScreensaverConfig, Slide } from '../types/screensaver';
+import type {
+  HABrowseMediaResult,
+  NowPlayingSlideConfig,
+  ScreensaverConfig,
+  Slide,
+} from '../types/screensaver';
 import { useHomeAssistantStore } from './home-assistant';
 import { describeError, useIssuesStore } from './issues';
 
 const SLIDE_SPEED_DEFAULT = 7;
+
+/** `now_playing` entries, accepting a single entry too. Entries without an entity are reported. */
+function normalizeNowPlaying(raw: unknown): NowPlayingSlideConfig[] {
+  if (raw == null) return [];
+  const list: unknown[] = Array.isArray(raw) ? raw : [raw];
+  return list.filter((entry): entry is NowPlayingSlideConfig => {
+    const ok =
+      typeof entry === 'object' &&
+      entry !== null &&
+      typeof (entry as { entity?: unknown }).entity === 'string';
+    if (!ok) {
+      useIssuesStore().report('config', 'Each screensaver `now_playing` entry needs an `entity`', {
+        level: 'warning',
+      });
+    }
+    return ok;
+  });
+}
 
 export const useScreensaverStore = defineStore('screensaver', () => {
   const active = ref(false);
@@ -14,6 +37,7 @@ export const useScreensaverStore = defineStore('screensaver', () => {
   const calendars = ref<ScreensaverConfig['calendars']>([]);
   const menus = ref<ScreensaverConfig['menus']>([]);
   const customSlides = ref<NonNullable<ScreensaverConfig['custom_slides']>>([]);
+  const nowPlaying = ref<NowPlayingSlideConfig[]>([]);
   const backgrounds = ref<NonNullable<ScreensaverConfig['backgrounds']>>({});
   const slideOverlays = ref<NonNullable<ScreensaverConfig['slide_overlays']>>({});
   /** The configured overlays, or null for the default set. */
@@ -29,6 +53,7 @@ export const useScreensaverStore = defineStore('screensaver', () => {
     calendars.value = config.calendars ?? [];
     menus.value = config.menus ?? [];
     customSlides.value = config.custom_slides ?? [];
+    nowPlaying.value = normalizeNowPlaying(config.now_playing);
     backgrounds.value = config.backgrounds ?? {};
     slideOverlays.value = config.slide_overlays ?? {};
     overlays.value = config.overlays ?? null;
@@ -105,6 +130,7 @@ export const useScreensaverStore = defineStore('screensaver', () => {
     calendars,
     menus,
     customSlides,
+    nowPlaying,
     backgrounds,
     slideOverlays,
     overlays,

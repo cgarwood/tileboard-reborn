@@ -9,6 +9,8 @@ export interface ScreensaverConfig {
   calendars?: ScreensaverCalendarConfig[];
   menus?: ScreensaverMenuConfig[];
   custom_slides?: CustomSlideConfig[];
+  /** One "Now Playing" slide per media player, shown while it plays. */
+  now_playing?: NowPlayingSlideConfig[];
   backgrounds?: ScreensaverBackgrounds;
   /** Replaces the default overlays (clock, weather, alerts) when given. */
   overlays?: ScreensaverOverlayConfig[];
@@ -60,6 +62,23 @@ export interface CustomSlideConfig {
   background?: SlideBackground;
   visibility?: VisibilityConfig;
   /** Seconds on screen. Defaults to twice `slide_duration`, like the other info slides. */
+  duration?: number;
+  /** Overlay modes while this slide is showing. */
+  overlays?: OverlayRequests;
+}
+
+/** A full-screen "Now Playing" slide for one media player. */
+export interface NowPlayingSlideConfig {
+  entity: string;
+  /** While it's showing, the screensaver shows only this slide. Default false. */
+  takeover?: boolean;
+  /** Keep showing while paused. Default false: shown only while playing. */
+  paused?: boolean;
+  /** Previous / play-pause / next buttons on the slide. Default true. */
+  controls?: boolean;
+  /** The next item in a Music Assistant player's queue. Default true. */
+  up_next?: boolean;
+  /** Seconds on screen when it's part of the rotation. Defaults to twice `slide_duration`. */
   duration?: number;
   /** Overlay modes while this slide is showing. */
   overlays?: OverlayRequests;
@@ -118,8 +137,15 @@ export interface CustomSlide {
   index: number;
 }
 
+export interface NowPlayingSlide {
+  type: 'now_playing';
+  /** Index into the screensaver `now_playing` config. */
+  index: number;
+}
+
 export type Slide =
   | CustomSlide
+  | NowPlayingSlide
   | ImageSlide
   | WeatherCurrentSlide
   | WeatherHourlySlide
@@ -145,7 +171,7 @@ export type OverlayMode = 'full' | 'compact' | 'hidden';
 export type OverlayRequests = Partial<Record<string, OverlayMode>>;
 
 /** Slide kinds that `slide_overlays` can target. */
-export type SlideFamily = 'image' | 'weather' | 'calendar' | 'menu' | 'custom';
+export type SlideFamily = 'image' | 'weather' | 'calendar' | 'menu' | 'custom' | 'now_playing';
 
 export type SlideOverlayRequests = Partial<Record<SlideFamily, OverlayRequests>>;
 

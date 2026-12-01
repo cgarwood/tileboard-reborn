@@ -71,6 +71,8 @@ const BUILT_IN_SLIDE_REQUESTS: Partial<Record<Slide['type'], OverlayRequests>> =
   menu: { clock: 'compact' },
   // The slide shows the same conditions as the corner widget, only bigger.
   'weather-current': { weather: 'hidden' },
+  // The slide is a bigger now-playing card; a one-line clock leaves room for the art.
+  now_playing: { clock: 'compact', now_playing: 'hidden' },
 };
 
 export function slideFamily(type: Slide['type']): SlideFamily {
