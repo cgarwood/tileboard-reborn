@@ -110,6 +110,14 @@ function formatExpiry(expires: string) {
   }
 }
 
+// Portrait: take the same 95vw as the more-info dialog on narrow screens. An explicit width is
+// needed because the card otherwise shrinks to the 24px-padded dialog inner.
+:root.layout--portrait .weather-alert-dialog {
+  min-width: 0;
+  width: 95vw;
+  max-width: 95vw;
+}
+
 .alert-text {
   white-space: pre-wrap;
   font-size: 0.9rem;
