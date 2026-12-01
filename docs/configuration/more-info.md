@@ -4,13 +4,14 @@ The more-info dialog provides an expanded view of an entity's details and contro
 
 The dialog content is determined by the entity's domain:
 
-| Domain                    | Content                                                                        |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| `light`                   | Toggle, brightness slider, color temperature slider                            |
-| `climate`                 | Current temp, HVAC mode buttons, setpoint controls, fan mode                   |
-| `number` / `input_number` | Large value display, slider, +/− buttons                                       |
-| `weather`                 | Current conditions, attributes, tabbed forecast (Daily / Hourly / Twice Daily) |
-| everything else           | State display and history chart (if entity has a unit of measurement)          |
+| Domain                    | Content                                                                                       |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `light`                   | Toggle, brightness slider, color temperature slider                                           |
+| `climate`                 | Current temp, HVAC mode buttons, setpoint controls, fan mode                                  |
+| `number` / `input_number` | Large value display, slider, +/− buttons                                                      |
+| `weather`                 | Current conditions, attributes, tabbed forecast (Daily / Hourly / Twice Daily)                |
+| `media_player`            | Album art, track info, seekable progress, playback, volume, source and sound mode (see below) |
+| everything else           | State display and history chart (if entity has a unit of measurement)                         |
 
 ## Configuration
 
@@ -37,6 +38,19 @@ more_info:
 | `chart_hours`       | number                    | `24`            | How many hours of history to show in the chart               |
 | `chart_min`         | number                    | auto            | Y-axis minimum for the chart                                 |
 | `chart_max`         | number                    | auto            | Y-axis maximum for the chart                                 |
+
+## Media Players
+
+A `media_player` entity opens a full player:
+
+- Album art (or the player's icon) and the title, artist and album. TV episodes show their series and season/episode.
+- A progress bar with elapsed and total time. Drag it to seek, if the player supports seeking.
+- Shuffle, previous, back, play/pause, forward, next and repeat buttons. Each appears only if the player supports it. Back and forward jump by the [media player widget](widgets/media-player.md)'s `seek_step` (15 seconds by default).
+- A volume slider and mute button, or volume −/+ buttons for players that only step the volume.
+- **Source** and **Sound mode** pickers, if the player lists any.
+- Stop and Turn off buttons, and the current state and app.
+
+While the player is off, the dialog shows only a **Turn on** button. In landscape the dialog is wider, with the art beside the controls.
 
 ## Disabling the Dialog
 

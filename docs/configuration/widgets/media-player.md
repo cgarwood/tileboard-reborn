@@ -54,8 +54,8 @@ The [common properties](index.md#common-properties) also apply. `title` is the p
 
 ## Default Behavior
 
-- **Tap**: opens the [more-info](../more-info.md) dialog
-- **Hold**: opens the more-info dialog
+- **Tap**: opens the full player ([more-info dialog](../more-info.md#media-players))
+- **Hold**: opens the full player
 - **Control buttons**: run their command, after any `restriction` unlock
 
 ## Styling

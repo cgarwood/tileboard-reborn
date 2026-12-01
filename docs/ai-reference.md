@@ -143,7 +143,7 @@ Defaults:
 
 ## More-info dialog
 
-The view depends on the entity's domain: `light` (toggle, brightness, color temp), `climate` (modes, setpoints, fan mode), `number`/`input_number` (slider, +/−), `weather` (conditions plus Daily/Hourly/Twice Daily tabs). Every other domain gets the state plus a history chart if the entity has a unit of measurement.
+The view depends on the entity's domain: `light` (toggle, brightness, color temp), `climate` (modes, setpoints, fan mode), `number`/`input_number` (slider, +/−), `weather` (conditions plus Daily/Hourly/Twice Daily tabs), `media_player` (art, title/artist/album or series SxEy, seek slider if seekable, shuffle/prev/back/play-pause/forward/next/repeat each only if supported (back/forward use the opening widget's `seek_step`, default 15), volume slider + mute or −/+ for step-only players, Source and Sound mode selects, Stop/Turn off; only a Turn on button while off; landscape = wider dialog (820px), art beside controls). Every other domain gets the state plus a history chart if the entity has a unit of measurement.
 
 `more_info` keys: `disabled` = false, `entity_id` (show another entity), `title` (dyn), `subtitle` (dyn), `header_background` (dyn), `chart` (`false` hides the chart), `chart_hours` = 24, `chart_min`, `chart_max`.
 

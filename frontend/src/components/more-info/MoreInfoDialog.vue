@@ -1,6 +1,9 @@
 <template>
   <q-dialog v-model="dialogOpen" @hide="emit('hide')">
-    <q-card class="more-info-dialog">
+    <q-card
+      class="more-info-dialog"
+      :class="{ 'more-info-dialog--wide': contentType === 'media_player' }"
+    >
       <div class="more-info-dialog__header" :style="headerBgStyle">
         <div class="more-info-dialog__header-text">
           <div class="more-info-dialog__title">{{ dialogTitle }}</div>
@@ -14,6 +17,11 @@
         <MoreInfoClimate v-else-if="contentType === 'climate'" :entity-id="entityId!" />
         <MoreInfoNumber v-else-if="contentType === 'number'" :entity-id="entityId!" />
         <MoreInfoWeather v-else-if="contentType === 'weather'" :entity-id="entityId!" />
+        <MoreInfoMediaPlayer
+          v-else-if="contentType === 'media_player'"
+          :entity-id="entityId!"
+          :seek-step="seekStep"
+        />
         <MoreInfoSensor
           v-else
           :entity-id="entityId ?? ''"
@@ -39,6 +47,7 @@ import MoreInfoLight from './MoreInfoLight.vue';
 import MoreInfoNumber from './MoreInfoNumber.vue';
 import MoreInfoClimate from './MoreInfoClimate.vue';
 import MoreInfoWeather from './MoreInfoWeather.vue';
+import MoreInfoMediaPlayer from './MoreInfoMediaPlayer.vue';
 
 const props = defineProps<{
   /** Widget it was opened from, if any; without one the dialog describes the entity alone. */
@@ -73,6 +82,12 @@ const widgetTitle = computed(() => (showsOtherEntity.value ? undefined : props.w
 const widgetSubtitle = computed(() =>
   showsOtherEntity.value ? undefined : props.widget?.subtitle,
 );
+
+/** The media widget's `seek_step`, for the rewind/fast-forward buttons. */
+const seekStep = computed(() => {
+  const step = showsOtherEntity.value ? undefined : props.widget?.seek_step;
+  return typeof step === 'number' ? step : undefined;
+});
 
 const NULL_ENTITY = { state: null as unknown as string, attributes: {} };
 const resolveCtx = computed<PropResolveContext>(() => ({
@@ -118,6 +133,8 @@ const contentType = computed(() => {
       return 'number';
     case 'weather':
       return 'weather';
+    case 'media_player':
+      return 'media_player';
     default:
       return 'sensor';
   }
@@ -165,5 +182,10 @@ const contentType = computed(() => {
     max-height: 70vh;
     overflow-y: auto;
   }
+}
+
+// The media player puts its art beside the controls in landscape
+:root.layout--landscape .more-info-dialog--wide {
+  width: min(820px, 95vw);
 }
 </style>

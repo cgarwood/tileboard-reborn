@@ -89,7 +89,7 @@ Types are in `types/actions.ts`. `tap_action`/`hold_action` take one action, an 
 
 ## More-Info Dialog
 
-There is one `MoreInfoDialog`, rendered by `App.vue` and opened with `useMoreInfoStore().open(entityId?, widget?)` from anywhere (widgets, parts inside a widget, actions run from events). The `widget` supplies the dialog's title, subtitle and `more_info` settings; without one it describes the entity alone. `executeActions` uses the store for `more_info` when no opener is passed. It picks a view by entity domain: `light`, `climate`, `number` and `weather` each have their own `MoreInfo*` component, and everything else uses `MoreInfoSensor` (with an optional history chart). Per-widget config is `widget.more_info` (`types/more-info.ts`). `MoreInfoCalendarEvent` is a standalone dialog that takes event props directly and doesn't go through `MoreInfoDialog`.
+There is one `MoreInfoDialog`, rendered by `App.vue` and opened with `useMoreInfoStore().open(entityId?, widget?)` from anywhere (widgets, parts inside a widget, actions run from events). The `widget` supplies the dialog's title, subtitle and `more_info` settings; without one it describes the entity alone. `executeActions` uses the store for `more_info` when no opener is passed. It picks a view by entity domain: `light`, `climate`, `number`, `weather` and `media_player` each have their own `MoreInfo*` component, and everything else uses `MoreInfoSensor` (with an optional history chart). Per-widget config is `widget.more_info` (`types/more-info.ts`). `MoreInfoCalendarEvent` is a standalone dialog that takes event props directly and doesn't go through `MoreInfoDialog`.
 
 ## Styling Conventions
 
