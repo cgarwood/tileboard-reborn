@@ -23,6 +23,7 @@ actions:
 | `level`    | `info` (default), `warning` or `critical`. See below.                                                                  |
 | `icon`     | MDI icon, e.g. `mdi-garage-open`. Defaults to an icon for the level.                                                   |
 | `duration` | Seconds the banner stays on screen (`info` and `warning` only). Defaults to the `notifications.duration` setting.      |
+| `expire`   | Removes it from the [history](#history) (and the screen, if it's still showing) after this long: seconds, or `HH:MM:SS`. Defaults to the `notifications.expire` setting, or never. |
 | `target`   | Which dashboards show it: one name or a list. Leave it out to show it on every dashboard. See [Targeting](#targeting). |
 | `announce` | `true` or `only` pairs it with a Sendspin announcement. See [Spoken Notifications](#spoken-notifications).          |
 | `data`     | Buttons and other options, in the Home Assistant Companion app's format. See [Actionable Notifications](#actionable-notifications). |
@@ -191,11 +192,24 @@ A bell appears in the top bar once a notification has arrived, with a count of u
 
 History is kept on the tablet, so it survives reloads and config changes.
 
+Notifications sent with `expire` remove themselves once that time has passed. This is checked once a minute. It's useful for messages that only matter for a while, like a morning briefing:
+
+```yaml
+- event: tileboard
+  event_data:
+    command: notify
+    title: Good morning
+    message: "{{ briefing }}"
+    announce: true
+    expire: "02:00:00" # gone from the history two hours later
+```
+
 ## Settings
 
 ```yaml
 notifications:
   duration: 15 # seconds a banner stays up (default 10)
+  expire: "24:00:00" # default expire for every notification (default: never)
   restriction: door_pin # asked for by authenticationRequired actions (default: a confirmation)
 
 layout:

@@ -21,6 +21,8 @@ export type Config = {
 export type NotificationsConfig = {
   /** Seconds an info/warning banner stays up. Default 10 */
   duration?: number;
+  /** Default for a notification's `expire`: seconds, or `HH:MM[:SS]`. Default: never */
+  expire?: number | string;
   /** Restriction (from `restrictions`) checked before actions marked `authenticationRequired` */
   restriction?: string;
 };

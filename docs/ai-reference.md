@@ -46,7 +46,7 @@ resources: [...]
 weather_alerts: {entity}
 sendspin: {server, name}
 events: [{command, action}]
-notifications: {duration, restriction} | false
+notifications: {duration, expire, restriction} | false
 ```
 
 ## Pages
@@ -230,7 +230,7 @@ Problems are shown on the dashboard, not just the console. Issues dialog (header
 
 ## Notifications
 
-Built-in `tileboard` event command `notify` (no `events` entry needed). Event data: `message`, `title` (one required), `level` = `info` | `warning` | `critical`, `icon` (mdi-*; default per level), `duration` (s, banner only), `target` (name or list; matches the server config name from `?config=<name>`, the config's top-level `id`, or the TileBoard ID from Device Info; omitted = every dashboard), `announce` (`true` | `only`, see Spoken).
+Built-in `tileboard` event command `notify` (no `events` entry needed). Event data: `message`, `title` (one required), `level` = `info` | `warning` | `critical`, `icon` (mdi-*; default per level), `duration` (s, banner only), `expire` (s or `HH:MM:SS`; removed from history and screen after that, checked once a minute; default `notifications.expire`, else never), `target` (name or list; matches the server config name from `?config=<name>`, the config's top-level `id`, or the TileBoard ID from Device Info; omitted = every dashboard), `announce` (`true` | `only`, see Spoken).
 ```yaml
 - event: tileboard
   event_data: {command: notify, title: Laundry, message: Washer is done, target: kitchen}

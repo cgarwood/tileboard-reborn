@@ -6,6 +6,7 @@ import { getTileboardId } from '../utils/tileboardId';
 import { serverConfigName } from '../utils/serverConfigs';
 import { useHomeAssistantStore } from './home-assistant';
 import { useSendspinStore } from './sendspin';
+import { useMinuteClock } from '../composables/useMinuteClock';
 import {
   CLEAR_NOTIFICATION,
   NOTIFICATION_ACTION_EVENT,
@@ -41,6 +42,8 @@ export interface TileboardNotification {
   resolved?: NotificationResolution | undefined;
   /** A Sendspin announcement played on this tablet with it. */
   spoken?: boolean | undefined;
+  /** Time (ms) it's removed from the history and the screen. */
+  expires?: number | undefined;
 }
 
 /**
@@ -68,7 +71,11 @@ function loadHistory(): TileboardNotification[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? (parsed as TileboardNotification[]).slice(0, MAX_HISTORY) : [];
+    if (!Array.isArray(parsed)) return [];
+    const now = Date.now();
+    return (parsed as TileboardNotification[])
+      .filter((n) => !n.expires || n.expires > now)
+      .slice(0, MAX_HISTORY);
   } catch {
     return [];
   }
@@ -87,6 +94,18 @@ export function notificationIcon(n: TileboardNotification): string {
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 const bool = (v: unknown) => v === true || v === 'true';
+
+/** `expire`: seconds (a number or numeric string), or `HH:MM` / `HH:MM:SS`. */
+function parseSeconds(v: unknown): number | undefined {
+  if (typeof v === 'number') return v > 0 ? v : undefined;
+  if (typeof v !== 'string') return undefined;
+  const s = v.trim();
+  if (/^\d+(\.\d+)?$/.test(s)) return Number(s) > 0 ? Number(s) : undefined;
+  const m = /^(\d+):(\d{1,2})(?::(\d{1,2}))?$/.exec(s);
+  if (!m) return undefined;
+  const total = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3] ?? 0);
+  return total > 0 ? total : undefined;
+}
 
 /** Has actions that nobody has answered yet. */
 export function isPending(n: TileboardNotification): boolean {
@@ -186,6 +205,9 @@ export const useNotificationsStore = defineStore('notifications', () => {
       ? (data.level as NotificationLevel)
       : (companion.level ?? 'info');
     const duration = Number(data.duration);
+    const expire =
+      parseSeconds(data.expire) ??
+      (config.value === false ? undefined : parseSeconds(config.value.expire));
     const notification: TileboardNotification = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       message: message ?? '',
@@ -199,6 +221,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
       tag: companion.tag,
       clickAction: companion.clickAction,
       sticky: companion.sticky || undefined,
+      expires: expire ? Date.now() + expire * 1000 : undefined,
     };
 
     if (announce) awaitingAudio.push({ n: notification, mode: announce, at: Date.now() });
@@ -265,6 +288,14 @@ export const useNotificationsStore = defineStore('notifications', () => {
       if (n.actions?.length && !n.resolved) n.resolved = { title: 'Cleared', time: Date.now() };
     }
   }
+
+  /** Removes notifications whose `expire` time has passed. Checked once a minute. */
+  function removeExpired(now: number) {
+    const expired = (n: TileboardNotification) => !!n.expires && n.expires <= now;
+    unqueue(expired);
+    if (history.value.some(expired)) history.value = history.value.filter((n) => !expired(n));
+  }
+  watch(useMinuteClock(), (now) => removeExpired(now.getTime()));
 
   /** How this dashboard identifies itself in `mobile_app_notification_action` events. */
   function device() {
