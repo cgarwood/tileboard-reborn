@@ -215,8 +215,6 @@ const insetStyle = computed(() => {
   if (!insets.value) return undefined;
   const style: Record<string, string> = {};
   for (const [name, px] of Object.entries(insets.value)) style[`--screensaver-${name}`] = `${px}px`;
-  // Deprecated alias of --screensaver-inset-bottom, kept for custom slide CSS.
-  style['--screensaver-clock-space'] = `${insets.value['inset-bottom']}px`;
   return style;
 });
 

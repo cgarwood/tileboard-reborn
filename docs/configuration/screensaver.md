@@ -165,8 +165,6 @@ The screensaver measures the clock, weather and alerts drawn over the slides and
 | `--screensaver-corner-top` / `--screensaver-corner-bottom` | The taller of the two corners on that edge (weather and alerts are in the top corners) |
 | `--screensaver-inset-left` / `--screensaver-inset-right` | The overlays at the middle of the left / right edge |
 
-`--screensaver-clock-space` still works as another name for `--screensaver-inset-bottom`, but it will be removed in a later release.
-
 ## Overlays
 
 Overlays are drawn on top of the slides. The clock, the current weather and the weather alert badges are shown by default; the others are added by listing them under `overlays` (see [Choosing and placing overlays](#choosing-and-placing-overlays)).
