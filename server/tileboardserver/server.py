@@ -1,3 +1,4 @@
+import mimetypes
 import os
 from pathlib import Path
 
@@ -6,6 +7,11 @@ from aiohttp import web
 from .yaml.loader import Secrets, load_yaml
 
 FRONTEND_DIR = Path(__file__).parent / "frontend"
+
+# Browsers only run module scripts served with a JavaScript type, and Python's guess comes from
+# the OS (e.g. the Windows registry), which can say text/plain.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/javascript", ".mjs")
 
 
 @web.middleware

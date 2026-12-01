@@ -1,9 +1,10 @@
 import type { ResourceConfig, ResourceType } from '../types/config';
-import { useIssuesStore } from '../stores/issues';
+import { describeError, useIssuesStore, type IssueLevel } from '../stores/issues';
+import { trackModuleLoad } from './widgetRegistry';
 
-function warn(message: string) {
+function warn(message: string, level: IssueLevel = 'warning') {
   console.warn(`[Resources] ${message}`);
-  useIssuesStore().report('resource', message, { level: 'warning' });
+  useIssuesStore().report('resource', message, { level });
 }
 
 const ATTR = 'data-tileboard-resource';
@@ -12,6 +13,12 @@ type Resolved = { key: string; href: string; type: ResourceType };
 
 // Elements this module injected, keyed by `${type} ${href}`
 const injected = new Map<string, HTMLElement>();
+
+// Module URLs imported so far. A module can't be unloaded, so removing one from the config only
+// takes effect after a page reload.
+const importedModules = new Set<string>();
+// Modules run one after another, in config order, so one can rely on what an earlier one set up
+let moduleChain: Promise<void> = Promise.resolve();
 
 function inferType(url: URL): ResourceType | undefined {
   const path = url.pathname.toLowerCase();
@@ -43,12 +50,28 @@ function resolve(entry: unknown, base: string): Resolved | null {
   return { key: `${type} ${url.href}`, href: url.href, type };
 }
 
-function createElement(resource: Resolved): HTMLElement | null {
-  if (resource.type === 'module') {
-    // Reserved for custom widgets
-    warn(`Resources with type: module aren't supported yet; skipping ${resource.href}`);
-    return null;
+async function importModule(href: string): Promise<void> {
+  try {
+    // Installed before the first module runs, so modules can use it at the top level
+    const { installTileboardApi } = await import('./customWidgetApi');
+    installTileboardApi();
+    await import(/* @vite-ignore */ href);
+  } catch (e) {
+    console.error(`[Resources] Failed to load module ${href}`, e);
+    warn(`Failed to load module ${href}: ${describeError(e)}`, 'error');
   }
+}
+
+function loadModule(href: string): void {
+  if (importedModules.has(href)) return;
+  importedModules.add(href);
+  moduleChain = moduleChain.then(() => importModule(href));
+  // Tracked synchronously, before the dashboard renders, so widget types the module will
+  // register show a placeholder rather than the invalid-type error
+  trackModuleLoad(moduleChain);
+}
+
+function createElement(resource: Resolved): HTMLElement {
   const link = document.createElement('link');
   link.rel = 'stylesheet';
   link.href = resource.href;
@@ -58,9 +81,10 @@ function createElement(resource: Resolved): HTMLElement | null {
 }
 
 /**
- * Syncs the injected resources with the config's `resources` list. Resources still listed are
+ * Syncs the injected stylesheets with the config's `resources` list. Stylesheets still listed are
  * left in place (no reload or flash of unstyled content), stale ones are removed, and new ones
- * are added at the end of <head> so they override the app's own styles.
+ * are added at the end of <head> so they override the app's own styles. New modules are imported;
+ * removed ones stay loaded until the page reloads.
  */
 export function applyResources(resources: unknown, configUrl: string | null): void {
   const base = new URL(configUrl ?? '', window.location.href).href;
@@ -68,6 +92,16 @@ export function applyResources(resources: unknown, configUrl: string | null): vo
     .map((entry) => resolve(entry, base))
     .filter((r): r is Resolved => r !== null);
   const wantedKeys = new Set(wanted.map((r) => r.key));
+
+  for (const resource of wanted) {
+    if (resource.type === 'module') loadModule(resource.href);
+  }
+  const wantedModules = new Set(wanted.filter((r) => r.type === 'module').map((r) => r.href));
+  for (const href of importedModules) {
+    if (!wantedModules.has(href)) {
+      console.info(`[Resources] ${href} was removed but stays loaded until the page reloads`);
+    }
+  }
 
   for (const [key, el] of injected) {
     if (!wantedKeys.has(key)) {
@@ -80,10 +114,10 @@ export function applyResources(resources: unknown, configUrl: string | null): vo
   let next: HTMLElement | null = null;
   for (let i = wanted.length - 1; i >= 0; i--) {
     const resource = wanted[i]!;
+    if (resource.type !== 'css') continue;
     let el = injected.get(resource.key) ?? null;
     if (!el) {
       el = createElement(resource);
-      if (!el) continue;
       if (next) next.before(el);
       else document.head.appendChild(el);
       injected.set(resource.key, el);

@@ -15,7 +15,7 @@ These are listed:
 | Config         | A failed **Reload Config**, widget `css` that can't be parsed, an unknown screensaver overlay type, region or mode, a `now_playing` overlay with no player, an unknown entity in a `chips` overlay. |
 | Home Assistant | Not connected for more than 10 seconds (with the reason, if there is one), sensor history that failed to load.                                                                                      |
 | Sendspin       | Not connected for more than 10 seconds, the player failing to load or connect.                                                                                                                      |
-| Resource       | A `resources` entry with a bad URL or unknown type, a stylesheet that failed to load.                                                                                                               |
+| Resource       | A `resources` entry with a bad URL or unknown type, a stylesheet or module that failed to load, a custom widget that was rejected or failed to start.                                               |
 | Screensaver    | Screensaver images that couldn't be loaded from the media source.                                                                                                                                   |
 | Events         | Subscribing to `tileboard` events failed.                                                                                                                                                           |
 

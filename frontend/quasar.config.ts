@@ -75,6 +75,8 @@ export default defineConfig((/* ctx */) => {
       proxy: {
         '/api/': 'http://localhost:9090',
         '/config/': 'http://localhost:9090',
+        // Resources (stylesheets, custom widget modules) from the server's www folder
+        '/local/': 'http://localhost:9090',
       },
     },
 

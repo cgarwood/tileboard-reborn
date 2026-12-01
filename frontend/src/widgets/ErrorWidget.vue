@@ -4,7 +4,7 @@
       <div class="state-area">
         <div class="column items-center q-gutter-xs">
           <q-icon name="mdi-alert" color="yellow-9" size="42px" />
-          <span class="error-type">Invalid widget type<br />{{ widget.type }}</span>
+          <span class="error-type">{{ message }}<br />{{ widget.type }}</span>
         </div>
       </div>
     </q-card-section>
@@ -15,7 +15,9 @@
 import BaseWidget from '../components/BaseWidget.vue';
 import type { Widget } from '../types/widgets';
 
-defineProps<{ widget: Widget }>();
+withDefaults(defineProps<{ widget: Widget; message?: string }>(), {
+  message: 'Invalid widget type',
+});
 </script>
 
 <style lang="scss">

@@ -192,8 +192,24 @@ resources:
   - url: /local/theme.css          # /local/ = server's www folder (data/www/ in Docker)
   - url: https://fonts.googleapis.com/css2?family=X
     type: css                      # required when the URL doesn't end in .css
+  - url: /local/widgets/greeting.js # type: module, inferred from .js/.mjs
 ```
-Stylesheets load in order after the app styles, so they override them. A reload applies changes to the list. Failed loads only log a warning. `type: module` is reserved for future custom widgets and is skipped.
+Stylesheets load in order after the app styles, so they override them. A reload applies changes to the list. Failed loads only log a warning. Modules can't be unloaded: removing or editing one needs a page reload.
+
+**Custom widgets** (module resources): modules load in order, one after another, via `import()`. They register Vue 3 components through `window.tileboard`:
+```js
+const { vue, components, useWidget, registerWidget } = window.tileboard;
+const { h } = vue;
+registerWidget('greeting', {
+  props: { widget: { type: Object, required: true } },
+  setup(props) {
+    const { title } = useWidget(() => props.widget);
+    return () => h(components.BaseWidget, { widget: props.widget }, () =>
+      h(components.QCardSection, { class: 'widget-body' }, () => h('div', { class: 'title' }, title.value)));
+  },
+}, { width: 3, height: 2 });   // optional default grid size
+```
+Render functions only (no template compiler). Type names: `[a-z][a-z0-9_-]*`, built-in types can't be replaced; returns false + Issues warning if rejected. `window.tileboard`: `registerWidget`, `vue`, `components` (`BaseWidget`, `QBtn`, `QCardSection`, `QIcon`, `QSlider`, `QSpinner`, `QToggle`), `useWidget`, `resolveWidgetProp`, `useHomeAssistantStore`, `useActionExecutor`, `useMoreInfoStore`, `formatEntityState`, `useMinuteClock`, `apiVersion` (1). Wrapping in `BaseWidget` gives tap/hold actions, more-info, restrictions, the missing-entity placeholder and `.widget-{type}` classes; style the card with `.widget-{type}`. Unregistered types show a blank placeholder while modules load (up to 10 s), then the invalid-type error. Module load failures and custom widget setup errors are listed in Issues; the widget shows "Custom widget error". Cross-origin modules need CORS (`/local/` has it).
 
 **Theming CSS variables**: `--page-background`, `--toolbar-background`, `--nav-bar-background`, `--header-menu-background`, `--text-light`/`-dark`/`-lighter`, `--widget-title-color`, `--widget-subtitle-color`, `--widget-border-radius`, `--section-padding`, `--section-gap`, `--{type}-widget-background`, `--{type}-widget-background-on` (sensor, switch, light, fan, media-player), `--climate-heating-background`, `--climate-cooling-background`, `--level-info`/`-success`/`-warning`/`-error` (alert, notifications); `--level-*-bright` (lighter shades, gauge rings), `--lock-widget-background-locked`, `--lock-widget-background-jammed`.
 
@@ -231,7 +247,7 @@ Listens for HA events of type `tileboard`. Fire one with `event: tileboard`, `ev
 
 ## Issues
 
-Problems are shown on the dashboard, not just the console. Issues dialog (header badge or ⋮ menu) lists: template compile/runtime errors (with the expression), rejected service calls/events and taps while disconnected, `javascript` action errors, unknown action types, failed Reload Config, unparseable widget `css`, unknown screensaver overlay types/regions/modes, a `now_playing` overlay with no entity or `sendspin`, unknown `chips` entities, bad `resources` entries/stylesheets, screensaver image load failures, tileboard event subscription failures, and HA/Sendspin disconnected for more than 10 s (removed when reconnected). Each issue is listed once; template/config issues clear on config reload; max 50. Only failures of something the user just did (tap, Reload Config) also show a toast at the top. The server reports config load errors (YAML file/line/column, missing secret) as `{ "error": "..." }`; at startup a failed config load shows an error page that retries after 5/10/20/30 s then every 60 s, with a button to the config picker. A failed Reload Config keeps the current config.
+Problems are shown on the dashboard, not just the console. Issues dialog (header badge or ⋮ menu) lists: template compile/runtime errors (with the expression), rejected service calls/events and taps while disconnected, `javascript` action errors, unknown action types, failed Reload Config, unparseable widget `css`, unknown screensaver overlay types/regions/modes, a `now_playing` overlay with no entity or `sendspin`, unknown `chips` entities, bad `resources` entries/stylesheets, failed modules and custom widget errors, screensaver image load failures, tileboard event subscription failures, and HA/Sendspin disconnected for more than 10 s (removed when reconnected). Each issue is listed once; template/config issues clear on config reload; max 50. Only failures of something the user just did (tap, Reload Config) also show a toast at the top. The server reports config load errors (YAML file/line/column, missing secret) as `{ "error": "..." }`; at startup a failed config load shows an error page that retries after 5/10/20/30 s then every 60 s, with a button to the config picker. A failed Reload Config keeps the current config.
 
 ## Notifications
 

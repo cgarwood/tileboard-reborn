@@ -41,11 +41,13 @@ const { title, subtitle, state, backgroundStyle, ... } = useWidget(() => props.w
 
 **Adding a widget type:**
 1. Create `frontend/src/widgets/XxxWidget.vue` with `registerWidgetDefaults`.
-2. Add it to `WIDGET_MAP` in `components/WidgetRenderer.vue`.
+2. Add it to `WIDGET_MAP` in `components/widgetMap.ts`.
 3. Create `docs/configuration/widgets/<type>.md`.
 4. Add it to `docs/configuration/widgets/index.md`.
 5. Add it to the `mkdocs.yml` nav.
 6. Add it to the widget types list in `docs/ai-reference.md`.
+
+**Custom widgets:** `type: module` resources are `import()`ed in order by `utils/resources.ts`. Before the first one runs, it lazily loads `utils/customWidgetApi.ts`, which installs `window.tileboard` (`registerWidget`, `vue`, `BaseWidget`/Quasar components, `useWidget`, stores, ...). Custom components live in the reactive registry in `utils/widgetRegistry.ts`. `WidgetRenderer` checks built-ins first, then custom widgets. It shows `PendingWidget` while modules load and catches custom widget setup errors. Anything added to `window.tileboard` is public API, so document it in `docs/configuration/resources.md`.
 
 ### BaseWidget
 
