@@ -158,3 +158,4 @@ visibility:
 - [Alert](alert.md)
 - [Gauge](gauge.md)
 - [Hero](hero.md)
+- [Media Player](media-player.md)

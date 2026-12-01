@@ -26,6 +26,7 @@ import HtmlWidget from '../widgets/HtmlWidget.vue';
 import AlertWidget from '../widgets/AlertWidget.vue';
 import GaugeWidget from '../widgets/GaugeWidget.vue';
 import HeroWidget from '../widgets/HeroWidget.vue';
+import MediaPlayerWidget from '../widgets/MediaPlayerWidget.vue';
 
 const WIDGET_MAP: Record<string, unknown> = {
   spacer: SpacerWidget,
@@ -48,6 +49,7 @@ const WIDGET_MAP: Record<string, unknown> = {
   alert: AlertWidget,
   gauge: GaugeWidget,
   hero: HeroWidget,
+  media_player: MediaPlayerWidget,
 };
 
 const props = defineProps<{ widget: Widget }>();

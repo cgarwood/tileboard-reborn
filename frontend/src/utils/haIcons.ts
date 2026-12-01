@@ -230,7 +230,11 @@ export function getEntityIcon(entity: HassEntity | null): string {
   }
 
   if (domain === 'media_player') {
-    return s === 'playing' ? 'mdi-cast-connected' : 'mdi-cast';
+    const playing = s === 'playing';
+    if (dc === 'tv') return playing ? 'mdi-television-play' : 'mdi-television';
+    if (dc === 'speaker') return playing ? 'mdi-speaker-play' : 'mdi-speaker';
+    if (dc === 'receiver') return 'mdi-audio-video';
+    return playing ? 'mdi-cast-connected' : 'mdi-cast';
   }
 
   if (domain === 'input_boolean') {

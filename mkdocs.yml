@@ -46,6 +46,7 @@ nav:
           - Alert: configuration/widgets/alert.md
           - Gauge: configuration/widgets/gauge.md
           - Hero: configuration/widgets/hero.md
+          - Media Player: configuration/widgets/media-player.md
       - Screensaver: configuration/screensaver.md
       - Restrictions: configuration/restrictions.md
       - Resources: configuration/resources.md
