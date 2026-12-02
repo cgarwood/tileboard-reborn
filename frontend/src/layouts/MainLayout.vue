@@ -198,7 +198,7 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
-import { date } from 'quasar';
+import { formatAlertExpiry } from '../utils/formatters';
 import { useRoute, useRouter } from 'vue-router';
 import { useConfigStore } from '../stores/config';
 import { useHomeAssistantStore } from '../stores/home-assistant';
@@ -350,10 +350,6 @@ const activeAlertClass = computed(() => {
   const alert = weatherAlertsStore.alerts[currentSlide.value];
   return alert ? alert.event.toLowerCase().replace(/\s+/g, '-') : '';
 });
-
-function formatAlertExpiry(expires: string) {
-  return date.formatDate(new Date(expires), 'h:mma dddd, MMMM Do');
-}
 </script>
 
 <style lang="scss">

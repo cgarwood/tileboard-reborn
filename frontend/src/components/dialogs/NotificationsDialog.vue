@@ -63,6 +63,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useMinuteClock } from '../../composables/useMinuteClock';
+import { formatTimeAgo } from '../../utils/formatters';
 import { notificationIcon, useNotificationsStore } from '../../stores/notifications';
 import NotificationActions from '../notifications/NotificationActions.vue';
 
@@ -83,15 +84,7 @@ const summary = computed(() => {
 
 function timeAgo(time: number) {
   void minuteClock.value; // refresh every minute
-  const minutes = Math.floor((Date.now() - time) / 60_000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  const d = new Date(time);
-  const sameDay = d.toDateString() === new Date().toDateString();
-  const clock = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  return sameDay
-    ? clock
-    : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${clock}`;
+  return formatTimeAgo(time);
 }
 
 function onHide() {

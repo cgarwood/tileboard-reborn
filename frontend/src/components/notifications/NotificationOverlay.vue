@@ -86,6 +86,7 @@
 </template>
 
 <script setup lang="ts">
+import { timeFormat } from '../../utils/formatters';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { notificationIcon as iconFor, useNotificationsStore } from '../../stores/notifications';
 import { useNotificationResponse } from '../../composables/useNotificationResponse';
@@ -122,7 +123,7 @@ function tapCritical() {
 }
 
 function formatTime(time: number) {
-  return new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return timeFormat.format(new Date(time));
 }
 
 const bannerMs = computed(() => (store.banner ? store.bannerDuration(store.banner) : 0));

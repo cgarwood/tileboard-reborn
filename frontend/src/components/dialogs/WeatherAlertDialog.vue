@@ -10,7 +10,7 @@
         <q-toolbar-title>
           <div class="weather-alert-dialog__title">{{ alert.event }}</div>
           <div class="weather-alert-dialog__expires text-caption">
-            Expires {{ formatExpiry(alert.expires) }}
+            Expires {{ formatAlertExpiry(alert.expires) }}
           </div>
         </q-toolbar-title>
       </q-toolbar>
@@ -43,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import { date } from 'quasar';
+import { formatAlertExpiry } from '../../utils/formatters';
 import { ref } from 'vue';
 import { useWeatherAlertsStore } from '../../stores/weather-alerts';
 import type { WeatherAlert } from '../../types/weather-alerts';
@@ -56,11 +56,6 @@ const dialogOpen = ref(true);
 
 function alertClass(event: string) {
   return event.toLowerCase().replace(/\s+/g, '-');
-}
-
-function formatExpiry(expires: string) {
-  const d = new Date(expires);
-  return date.formatDate(d, 'h:mma dddd, MMMM Do');
 }
 </script>
 

@@ -58,6 +58,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useMinuteClock } from '../../composables/useMinuteClock';
+import { formatTimeAgo } from '../../utils/formatters';
 import { useIssuesStore, type IssueSource } from '../../stores/issues';
 
 const emit = defineEmits<{ hide: [] }>();
@@ -99,10 +100,7 @@ const summary = computed(() => {
 
 function timeAgo(time: number) {
   void minuteClock.value; // refresh every minute
-  const minutes = Math.floor((Date.now() - time) / 60_000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  return new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return formatTimeAgo(time);
 }
 </script>
 

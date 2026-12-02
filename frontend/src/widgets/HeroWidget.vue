@@ -61,6 +61,7 @@ import { useRestriction } from '../composables/useRestriction';
 import { normalizeActions, useActionExecutor } from '../composables/useActionExecutor';
 import { evaluateVisibility } from '../composables/useVisibility';
 import { useMinuteClock } from '../composables/useMinuteClock';
+import { longDateFormat, timeFormat } from '../utils/formatters';
 import { useHomeAssistantStore } from '../stores/home-assistant';
 import { useMoreInfoStore } from '../stores/more-info';
 import {
@@ -126,9 +127,7 @@ const heroSubtitle = computed(() => {
   }
   void minuteClock.value;
   const now = new Date();
-  const date = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
-  const time = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  return `${date} · ${time}`;
+  return `${longDateFormat.format(now)} · ${timeFormat.format(now)}`;
 });
 
 const message = computed(() => resolveWidgetProp(props.widget.message, resolveCtx.value));
