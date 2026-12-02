@@ -115,8 +115,8 @@ import BaseWidget from '../components/BaseWidget.vue';
 import { useWidget } from '../composables/useWidget';
 import { useRestriction } from '../composables/useRestriction';
 import { useClimate } from '../composables/useClimate';
+import { useWidgetSize } from '../composables/useWidgetSize';
 import { climateLabel, fanModeIcon, hvacModeIcon } from '../utils/climate';
-import { getWidgetDefaults } from '../utils/widgetRegistry';
 import type { Widget } from '../types/widgets';
 
 interface ClimateFeatures {
@@ -151,14 +151,7 @@ const {
   adjustRange,
 } = useClimate(() => props.widget.entity);
 
-const layout = computed(() => {
-  const defaults = getWidgetDefaults('climate');
-  const w = props.widget.grid?.width ?? defaults.width ?? 4;
-  const h = props.widget.grid?.height ?? defaults.height ?? 2;
-  if (w <= 3 && h <= 3) return 'compact';
-  if (h >= 4) return 'vertical';
-  return 'wide';
-});
+const { shape: layout } = useWidgetSize(() => props.widget);
 
 const features = computed<Required<ClimateFeatures>>(() => {
   const f = props.widget.features as ClimateFeatures | undefined;

@@ -37,11 +37,10 @@ registerWidgetDefaults('weather', { width: 2, height: 4 });
 </script>
 
 <script setup lang="ts">
-import { computed } from 'vue';
 import BaseWidget from '../components/BaseWidget.vue';
 import { useWidget } from '../composables/useWidget';
 import { useWeatherEntity } from '../composables/useWeatherEntity';
-import { getWidgetDefaults } from '../utils/widgetRegistry';
+import { useWidgetSize } from '../composables/useWidgetSize';
 import type { Widget } from '../types/widgets';
 
 const props = defineProps<{ widget: Widget }>();
@@ -61,14 +60,7 @@ const {
   details: ['humidity', 'wind', 'precipitation'],
 });
 
-const layout = computed(() => {
-  const defaults = getWidgetDefaults('weather');
-  const w = props.widget.grid?.width ?? defaults.width ?? 2;
-  const h = props.widget.grid?.height ?? defaults.height ?? 2;
-  if (w <= 3 && h <= 3) return 'compact';
-  if (h >= 4) return 'vertical'; // 2x4 or taller
-  return 'wide'; // 4x2 or wider
-});
+const { shape: layout } = useWidgetSize(() => props.widget);
 </script>
 
 <style lang="scss">

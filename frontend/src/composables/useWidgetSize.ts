@@ -11,6 +11,14 @@ import { widgetSize } from './useWidgetGrid';
  */
 export type WidgetSizeClass = 'micro' | 'short' | 'normal';
 
+/**
+ * Coarser layout for widgets with more to arrange (climate, weather):
+ * - `compact`: up to 3×3
+ * - `vertical`: 4 or more cells high
+ * - `wide`: everything else (4+ wide, up to 3 high)
+ */
+export type WidgetShape = 'compact' | 'vertical' | 'wide';
+
 const ICON_SIZES: Record<WidgetSizeClass, string> = {
   micro: '28px',
   short: '26px',
@@ -39,5 +47,11 @@ export function useWidgetSize(getWidget: () => Widget) {
   /** Icon size for the widgets that show one large icon. */
   const iconSize = computed(() => ICON_SIZES[size.value]);
 
-  return { width, height, size, bodyClass, iconSize };
+  const shape = computed<WidgetShape>(() => {
+    if (width.value <= 3 && height.value <= 3) return 'compact';
+    if (height.value >= 4) return 'vertical';
+    return 'wide';
+  });
+
+  return { width, height, size, bodyClass, iconSize, shape };
 }
