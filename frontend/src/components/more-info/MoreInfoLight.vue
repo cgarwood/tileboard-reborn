@@ -53,6 +53,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useHomeAssistantStore } from '../../stores/home-assistant';
+import { lightSupportsBrightness, lightSupportsColorTemp } from '../../utils/light';
 
 const props = defineProps<{ entityId: string }>();
 
@@ -62,17 +63,8 @@ const attrs = computed(() => entity.value?.attributes ?? {});
 
 const isOn = computed(() => entity.value?.state === 'on');
 
-const supportedColorModes = computed(
-  () => (attrs.value.supported_color_modes as string[] | undefined) ?? [],
-);
-
-const BRIGHTNESS_MODES = ['brightness', 'color_temp', 'hs', 'rgb', 'rgbw', 'rgbww', 'xy', 'white'];
-
-const supportsBrightness = computed(() =>
-  supportedColorModes.value.some((m) => BRIGHTNESS_MODES.includes(m)),
-);
-
-const supportsColorTemp = computed(() => supportedColorModes.value.includes('color_temp'));
+const supportsBrightness = computed(() => lightSupportsBrightness(entity.value));
+const supportsColorTemp = computed(() => lightSupportsColorTemp(entity.value));
 
 const brightnessPercent = ref(
   Math.round(((attrs.value.brightness as number | undefined) ?? 255) / 2.55),

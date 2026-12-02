@@ -29,28 +29,12 @@
         <div class="title ellipsis">{{ title }}</div>
       </div>
 
-      <div v-if="supportsDimming && showControls" class="dim-controls" @click.stop>
-        <q-btn
-          flat
-          dense
-          round
-          icon="mdi-plus"
-          size="xs"
-          color="white"
-          :disable="!isOn || brightnessPercent >= 100"
-          @click.stop="adjustBrightness(step)"
-        />
-        <q-btn
-          flat
-          dense
-          round
-          icon="mdi-minus"
-          size="xs"
-          color="white"
-          :disable="!isOn || brightnessPercent <= 0"
-          @click.stop="adjustBrightness(-step)"
-        />
-      </div>
+      <LevelButtons
+        v-if="supportsDimming && showControls"
+        :can-increase="level.canIncrease.value"
+        :can-decrease="level.canDecrease.value"
+        @adjust="level.adjust"
+      />
     </q-card-section>
   </BaseWidget>
 </template>
@@ -63,6 +47,9 @@ registerWidgetDefaults('light', { width: 2, height: 2 });
 <script setup lang="ts">
 import { computed } from 'vue';
 import BaseWidget from '../components/BaseWidget.vue';
+import LevelButtons from '../components/widgets/LevelButtons.vue';
+import { useLevelControl } from '../composables/useLevelControl';
+import { lightBrightnessPercent, lightSupportsBrightness } from '../utils/light';
 import { useWidget } from '../composables/useWidget';
 import { useWidgetSize } from '../composables/useWidgetSize';
 import { useRestriction } from '../composables/useRestriction';
@@ -84,18 +71,8 @@ const showControls = computed(
   () => size.value === 'normal' || (size.value === 'short' && width.value >= 3),
 );
 
-const supportsDimming = computed(() => {
-  const modes = entity.value?.attributes.supported_color_modes as string[] | undefined;
-  if (!modes) return false;
-  return modes.some((m) => m !== 'onoff' && m !== 'unknown');
-});
-
-// HA brightness is 0–255; convert to 0–100%
-const brightnessPercent = computed(() => {
-  const b = entity.value?.attributes.brightness as number | undefined;
-  if (b == null) return 0;
-  return Math.round((b / 255) * 100);
-});
+const supportsDimming = computed(() => lightSupportsBrightness(entity.value));
+const brightnessPercent = computed(() => lightBrightnessPercent(entity.value) ?? 0);
 
 // Dim the icon when light is at lower brightness
 const iconOpacity = computed(() => {
@@ -120,16 +97,21 @@ function toggle() {
   void haStore.callService('homeassistant', 'toggle', { entity_id: props.widget.entity });
 }
 
-function adjustBrightness(delta: number) {
-  withUnlock(() => {
+const level = useLevelControl({
+  value: () => brightnessPercent.value,
+  step: () => step.value,
+  min: () => 1,
+  max: () => 100,
+  enabled: () => isOn.value,
+  withUnlock,
+  set: (pct) => {
     if (!props.widget.entity) return;
-    const next = Math.max(1, Math.min(100, brightnessPercent.value + delta));
     void haStore.callService('light', 'turn_on', {
       entity_id: props.widget.entity,
-      brightness_pct: next,
+      brightness_pct: pct,
     });
-  });
-}
+  },
+});
 
 // A configured tap_action is run by BaseWidget; this is only the default tap
 function handleClick() {
@@ -148,31 +130,5 @@ function handleClick() {
   &.state--on {
     background: var(--light-widget-background-on);
   }
-}
-</style>
-
-<style lang="scss" scoped>
-.dim-controls {
-  position: absolute;
-  bottom: 4px;
-  right: 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-// Keep the labels clear of the +/− column in the bottom-right corner
-.label-group--beside-controls {
-  right: 34px;
-}
-
-// One-row tile: the buttons sit side by side after the badge
-.widget-body--short .dim-controls {
-  position: static;
-  order: 3;
-  flex: none;
-  flex-direction: row;
-  gap: 0;
 }
 </style>

@@ -34,6 +34,11 @@
   flex-direction: column;
 }
 
+// Keeps the labels clear of a LevelButtons +/− column in the bottom-right corner
+:where(.widget .label-group--beside-controls) {
+  right: 34px;
+}
+
 :where(.widget .title) {
   color: var(--widget-title-color, var(--text-light));
   font-size: 0.85rem;

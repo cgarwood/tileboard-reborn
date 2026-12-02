@@ -24,28 +24,12 @@
         <div class="title ellipsis">{{ title }}</div>
       </div>
 
-      <div v-if="!isMicro" class="speed-controls" @click.stop>
-        <q-btn
-          flat
-          dense
-          round
-          icon="mdi-plus"
-          size="xs"
-          color="white"
-          :disable="numValue >= maxValue"
-          @click.stop="withUnlock(() => adjust(step))"
-        />
-        <q-btn
-          flat
-          dense
-          round
-          icon="mdi-minus"
-          size="xs"
-          color="white"
-          :disable="numValue <= minValue"
-          @click.stop="withUnlock(() => adjust(-step))"
-        />
-      </div>
+      <LevelButtons
+        v-if="!isMicro"
+        :can-increase="level.canIncrease.value"
+        :can-decrease="level.canDecrease.value"
+        @adjust="level.adjust"
+      />
     </q-card-section>
   </BaseWidget>
 </template>
@@ -59,6 +43,8 @@ registerWidgetDefaults('number', { width: 2, height: 2 });
 import { computed } from 'vue';
 import { useQuasar } from 'quasar';
 import BaseWidget from '../components/BaseWidget.vue';
+import LevelButtons from '../components/widgets/LevelButtons.vue';
+import { useLevelControl } from '../composables/useLevelControl';
 import { useWidget } from '../composables/useWidget';
 import { useWidgetSize } from '../composables/useWidgetSize';
 import { useRestriction } from '../composables/useRestriction';
@@ -105,9 +91,14 @@ function setValue(value: number) {
   });
 }
 
-function adjust(delta: number) {
-  setValue(numValue.value + delta);
-}
+const level = useLevelControl({
+  value: () => numValue.value,
+  step: () => step.value,
+  min: () => minValue.value,
+  max: () => maxValue.value,
+  withUnlock,
+  set: setValue,
+});
 
 function openPrompt() {
   $q.dialog({
@@ -153,21 +144,6 @@ function handleClick() {
   opacity: 0.75;
 }
 
-.speed-controls {
-  position: absolute;
-  bottom: 4px;
-  right: 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-// Keep the labels clear of the +/− column in the bottom-right corner
-.label-group--beside-controls {
-  right: 34px;
-}
-
 // One-row tile: value over the title on the left, the +/− buttons side by side on the right
 .widget-body--short {
   display: grid;
@@ -196,11 +172,8 @@ function handleClick() {
     min-width: 0;
   }
 
-  .speed-controls {
-    position: static;
+  .level-buttons {
     grid-area: 1 / 2 / 3 / 3;
-    flex-direction: row;
-    gap: 0;
   }
 }
 </style>

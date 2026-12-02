@@ -31,28 +31,12 @@
         <div class="title ellipsis">{{ title }}</div>
       </div>
 
-      <div v-if="showControls" class="speed-controls" @click.stop>
-        <q-btn
-          flat
-          dense
-          round
-          icon="mdi-plus"
-          size="xs"
-          color="white"
-          :disable="!isOn || percentage >= 100"
-          @click.stop="adjustSpeed(step)"
-        />
-        <q-btn
-          flat
-          dense
-          round
-          icon="mdi-minus"
-          size="xs"
-          color="white"
-          :disable="!isOn || percentage <= 0"
-          @click.stop="adjustSpeed(-step)"
-        />
-      </div>
+      <LevelButtons
+        v-if="showControls"
+        :can-increase="level.canIncrease.value"
+        :can-decrease="level.canDecrease.value"
+        @adjust="level.adjust"
+      />
     </q-card-section>
   </BaseWidget>
 </template>
@@ -65,6 +49,8 @@ registerWidgetDefaults('fan', { width: 2, height: 2 });
 <script setup lang="ts">
 import { computed } from 'vue';
 import BaseWidget from '../components/BaseWidget.vue';
+import LevelButtons from '../components/widgets/LevelButtons.vue';
+import { useLevelControl } from '../composables/useLevelControl';
 import { useWidget } from '../composables/useWidget';
 import { useWidgetSize } from '../composables/useWidgetSize';
 import { useRestriction } from '../composables/useRestriction';
@@ -106,16 +92,21 @@ function toggle() {
   void haStore.callService('homeassistant', 'toggle', { entity_id: props.widget.entity });
 }
 
-function adjustSpeed(delta: number) {
-  withUnlock(() => {
+const level = useLevelControl({
+  value: () => percentage.value,
+  step: () => step.value,
+  min: () => 0,
+  max: () => 100,
+  enabled: () => isOn.value,
+  withUnlock,
+  set: (value) => {
     if (!props.widget.entity) return;
-    const next = Math.max(0, Math.min(100, percentage.value + delta));
     void haStore.callService('fan', 'set_percentage', {
       entity_id: props.widget.entity,
-      percentage: next,
+      percentage: value,
     });
-  });
-}
+  },
+});
 
 // A configured tap_action is run by BaseWidget; this is only the default tap
 function handleClick() {
@@ -138,30 +129,6 @@ function handleClick() {
 </style>
 
 <style lang="scss" scoped>
-.speed-controls {
-  position: absolute;
-  bottom: 4px;
-  right: 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-// Keep the labels clear of the +/− column in the bottom-right corner
-.label-group--beside-controls {
-  right: 34px;
-}
-
-// One-row tile: the buttons sit side by side after the badge
-.widget-body--short .speed-controls {
-  position: static;
-  order: 3;
-  flex: none;
-  flex-direction: row;
-  gap: 0;
-}
-
 @keyframes fan-rotate {
   from {
     transform: rotate(0deg);
