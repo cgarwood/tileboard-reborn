@@ -249,9 +249,18 @@ const haStore = useHomeAssistantStore();
 const route = useRoute();
 
 const pages = computed(() => configStore.config?.pages ?? []);
-const navPages = computed(() =>
-  pages.value.filter((p) => evaluateVisibility(p.visibility, haStore.states)),
+// Visible page indexes as a string, so state changes that don't change which pages are visible
+// don't re-render the nav.
+const visiblePageIndexes = computed(() =>
+  pages.value
+    .map((p, i) => (evaluateVisibility(p.visibility, haStore.states) ? i : -1))
+    .filter((i) => i >= 0)
+    .join(','),
 );
+const navPages = computed(() => {
+  const visible = new Set(visiblePageIndexes.value.split(',').filter(Boolean).map(Number));
+  return pages.value.filter((_, i) => visible.has(i));
+});
 
 const currentPageId = computed(() => {
   const paramId = route.params.pageId as string | undefined;

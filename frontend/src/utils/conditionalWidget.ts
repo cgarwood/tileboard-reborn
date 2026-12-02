@@ -14,12 +14,24 @@ export interface ActiveConditionalCase {
  * `default`, then nothing (the slot stays empty but keeps its size).
  */
 export function resolveConditional(widget: Widget, states: HassEntities): ActiveConditionalCase {
-  const config = widget as ConditionalWidget;
-  const cases = config.cases ?? [];
-  const index = cases.findIndex((c) =>
+  return conditionalCase(widget, activeCaseIndex(widget, states));
+}
+
+/** Index of the first case whose conditions pass, or -1 for `default`/nothing. */
+export function activeCaseIndex(widget: Widget, states: HassEntities): number {
+  const cases = (widget as ConditionalWidget).cases ?? [];
+  return cases.findIndex((c) =>
     evaluateVisibility({ match: c.match ?? 'all', conditions: c.conditions ?? [] }, states),
   );
-  const match = index >= 0 ? cases[index] : undefined;
+}
+
+/**
+ * The branch for a case index from activeCaseIndex(). Doesn't read any state, so a computed built
+ * on the (primitive) index only re-runs when the active case actually changes.
+ */
+export function conditionalCase(widget: Widget, index: number): ActiveConditionalCase {
+  const config = widget as ConditionalWidget;
+  const match = index >= 0 ? config.cases?.[index] : undefined;
   if (match) {
     return {
       key: `case-${index}`,

@@ -7,22 +7,25 @@ registerWidgetDefaults('conditional', { width: 2, height: 2 });
 import { computed, type CSSProperties } from 'vue';
 import WidgetRenderer from '../components/WidgetRenderer.vue';
 import { useHomeAssistantStore } from '../stores/home-assistant';
-import { useWidgetGrid, widgetSize, WIDGET_GRID_GAP } from '../composables/useWidgetGrid';
-import { resolveConditional } from '../utils/conditionalWidget';
+import { sizeWithCaseGrid, useWidgetGrid, WIDGET_GRID_GAP } from '../composables/useWidgetGrid';
+import { activeCaseIndex, conditionalCase } from '../utils/conditionalWidget';
 import type { Widget } from '../types/widgets';
 
 const props = defineProps<{ widget: Widget }>();
 
 const haStore = useHomeAssistantStore();
 
-const active = computed(() => resolveConditional(props.widget, haStore.states));
+// The cases are evaluated once per change, into a number, so the active branch (and everything
+// built from it) only changes when a different case wins.
+const activeIndex = computed(() => activeCaseIndex(props.widget, haStore.states));
+const active = computed(() => conditionalCase(props.widget, activeIndex.value));
 const { items } = useWidgetGrid(() => active.value.widgets);
 
 // Tracks are sized from the slot, not the section's grid_size, so inner cells match outer cells
 // exactly (the slot spans n cells plus n-1 gaps). Content past the slot gets implicit tracks of
 // the same size and is clipped.
 const gridStyle = computed<CSSProperties>(() => {
-  const { width, height } = widgetSize(props.widget, haStore.states);
+  const { width, height } = sizeWithCaseGrid(props.widget, active.value.grid);
   const track = (n: number) => `calc((100% - ${(n - 1) * WIDGET_GRID_GAP}px) / ${n})`;
   return {
     gridTemplateColumns: `repeat(${width}, ${track(width)})`,
