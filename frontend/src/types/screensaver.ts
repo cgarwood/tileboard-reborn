@@ -100,9 +100,10 @@ export interface ScreensaverCalendarConfig {
 }
 
 // Discriminated union — extend with NewsSlide, AlertSlide, etc.
+/** A photo from the `media_source` album. Resolved and signed only when it's about to be shown. */
 export interface ImageSlide {
   type: 'image';
-  url: string;
+  mediaContentId: string;
 }
 
 export interface WeatherCurrentSlide {
