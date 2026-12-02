@@ -69,25 +69,9 @@ import { useHomeAssistantStore } from '../stores/home-assistant';
 import type { Widget } from '../types/widgets';
 import type { CalendarEntry, CalendarEvent } from '../types/calendar';
 import { shortDateFormat, timeFormat } from '../utils/formatters';
+import { collectCalendarEvents, isAllDay, type CalendarItem } from '../utils/calendarEvents';
 
-const DEFAULT_COLORS = [
-  '#e53935',
-  '#1e88e5',
-  '#43a047',
-  '#fb8c00',
-  '#8e24aa',
-  '#00acc1',
-  '#f4511e',
-  '#0b8043',
-];
-
-interface EventItem {
-  key: string;
-  event: CalendarEvent;
-  color: string;
-  calendarName: string;
-  startMs: number;
-}
+type EventItem = CalendarItem & { key: string };
 
 const props = defineProps<{ widget: Widget }>();
 
@@ -103,53 +87,21 @@ const calendarStore = useCalendar(entries.value);
 // Re-evaluate once a minute so ended events drop off and "Today" labels roll over.
 const clock = useMinuteClock();
 
+// Events that haven't ended, soonest first.
 const sortedEvents = computed<EventItem[]>(() => {
-  const items: EventItem[] = [];
   const now = clock.value.getTime();
-
-  entries.value.forEach((entry, idx) => {
-    if (!entry?.entity) return;
-    const entityColor = haStore.states[entry.entity]?.attributes.color as string | undefined;
-    const color =
-      entry.color ?? entityColor ?? DEFAULT_COLORS[idx % DEFAULT_COLORS.length] ?? '#888';
-    const entityEvents = calendarStore.events[entry.entity] ?? [];
-    const calendarName =
-      entry.name ?? haStore.states[entry.entity]?.attributes.friendly_name ?? entry.entity;
-
-    for (const event of entityEvents) {
-      const startMs = parseEventMs(event.start);
-      if (startMs === null) continue;
-      const endMs = parseEventMs(event.end);
-      if (endMs !== null && endMs < now) continue;
-
-      items.push({
-        key: `${entry.entity}-${event.summary}-${event.start}`,
-        event,
-        color,
-        calendarName,
-        startMs,
-      });
-    }
-  });
-
-  items.sort((a, b) => a.startMs - b.startMs);
-  return items;
+  return collectCalendarEvents(
+    entries.value,
+    calendarStore.events,
+    haStore.states,
+    (item) => !(item.end < now),
+  ).map((item) => ({ ...item, key: `${item.entity}-${item.event.summary}-${item.event.start}` }));
 });
 
 const selectedItem = ref<EventItem | null>(null);
 
 function openDetail(item: EventItem) {
   selectedItem.value = item;
-}
-
-function parseEventMs(start: string): number | null {
-  if (!start) return null;
-  const ms = Date.parse(start);
-  return isNaN(ms) ? null : ms;
-}
-
-function isAllDay(event: CalendarEvent): boolean {
-  return !event.start.includes('T');
 }
 
 function formatEventTime(event: CalendarEvent): string {

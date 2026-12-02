@@ -1,7 +1,16 @@
 import type { HassEntities } from 'home-assistant-js-websocket';
 import type { CalendarEntry, CalendarEvent } from '../types/calendar';
 
-const DEFAULT_CALENDAR_COLORS = ['#e53935', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00acc1'];
+const DEFAULT_CALENDAR_COLORS = [
+  '#e53935',
+  '#1e88e5',
+  '#43a047',
+  '#fb8c00',
+  '#8e24aa',
+  '#00acc1',
+  '#f4511e',
+  '#0b8043',
+];
 
 /** The colour for the `index`th configured calendar: its `color`, the entity's, or a default. */
 export function calendarColor(entry: CalendarEntry, index: number, states: HassEntities): string {
@@ -30,4 +39,47 @@ export function isAllDay(event: CalendarEvent): boolean {
  */
 export function eventTimeMs(value: string): number {
   return new Date(value.includes('T') ? value : `${value}T00:00:00`).getTime();
+}
+
+/** An event with its calendar's colour and name, and its times as epoch ms. */
+export interface CalendarItem {
+  /** The calendar entity, e.g. for a list key. */
+  entity: string;
+  event: CalendarEvent;
+  color: string;
+  calendarName: string;
+  start: number;
+  end: number;
+}
+
+/**
+ * The events of every configured calendar that `include` keeps, sorted by start time. Entries
+ * without an entity are skipped. Times are local for all-day events (see eventTimeMs).
+ */
+export function collectCalendarEvents(
+  entries: readonly CalendarEntry[],
+  eventsByEntity: Record<string, CalendarEvent[] | undefined>,
+  states: HassEntities,
+  include: (item: CalendarItem) => boolean = () => true,
+): CalendarItem[] {
+  const items: CalendarItem[] = [];
+  entries.forEach((entry, index) => {
+    if (!entry?.entity) return;
+    const color = calendarColor(entry, index, states);
+    const name = calendarName(entry, states);
+    for (const event of eventsByEntity[entry.entity] ?? []) {
+      const start = eventTimeMs(event.start);
+      if (Number.isNaN(start)) continue;
+      const item: CalendarItem = {
+        entity: entry.entity,
+        event,
+        color,
+        calendarName: name,
+        start,
+        end: eventTimeMs(event.end),
+      };
+      if (include(item)) items.push(item);
+    }
+  });
+  return items.sort((a, b) => a.start - b.start);
 }

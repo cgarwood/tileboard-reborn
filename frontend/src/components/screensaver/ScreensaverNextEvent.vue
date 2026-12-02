@@ -23,7 +23,7 @@ import { useCalendar } from '../../composables/useCalendar';
 import { useMinuteClock } from '../../composables/useMinuteClock';
 import { useHomeAssistantStore } from '../../stores/home-assistant';
 import { useScreensaverStore } from '../../stores/screensaver';
-import { calendarColor, calendarName, eventTimeMs, isAllDay } from '../../utils/calendarEvents';
+import { collectCalendarEvents, isAllDay } from '../../utils/calendarEvents';
 import { shortDateFormat, timeFormat, weekdayFormat } from '../../utils/formatters';
 import type { CalendarEntry, CalendarEvent } from '../../types/calendar';
 import type { NextEventOverlayConfig, OverlayMode } from '../../types/screensaver';
@@ -71,25 +71,21 @@ const upcoming = computed<UpcomingEvent[]>(() => {
   const ongoing = props.config.ongoing === true;
   const allDay = props.config.all_day !== false;
 
-  const items: (UpcomingEvent & { start: number })[] = [];
-  entries.forEach((entry, idx) => {
-    for (const event of calendarStore.events[entry.entity] ?? []) {
-      if (!allDay && isAllDay(event)) continue;
-      const start = eventTimeMs(event.start);
-      const end = eventTimeMs(event.end);
-      if (start >= limitMs || end <= nowMs) continue;
-      if (start < nowMs && !ongoing) continue;
-      items.push({
-        event,
-        start,
-        color: calendarColor(entry, idx, haStore.states),
-        calendarName: calendarName(entry, haStore.states),
-        when: describeWhen(event, start, end, nowMs, midnight),
-      });
-    }
-  });
-  items.sort((a, b) => a.start - b.start);
-  return items.slice(0, positive(props.config.count, 1));
+  const items = collectCalendarEvents(
+    entries,
+    calendarStore.events,
+    haStore.states,
+    ({ event, start, end }) =>
+      (allDay || !isAllDay(event)) && start < limitMs && end > nowMs && (ongoing || start >= nowMs),
+  );
+  return items
+    .slice(0, positive(props.config.count, 1))
+    .map(({ event, color, calendarName, start, end }) => ({
+      event,
+      color,
+      calendarName,
+      when: describeWhen(event, start, end, nowMs, midnight),
+    }));
 });
 
 const DAY_MS = 86_400_000;

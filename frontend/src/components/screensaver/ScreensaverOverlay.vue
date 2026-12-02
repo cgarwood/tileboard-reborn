@@ -99,7 +99,7 @@ import { useHomeAssistantStore } from '../../stores/home-assistant';
 import { useWeatherEntity } from '../../composables/useWeatherEntity';
 import { useCalendar } from '../../composables/useCalendar';
 import { useCalendarStore } from '../../stores/calendar';
-import { calendarColor, calendarName } from '../../utils/calendarEvents';
+import { collectCalendarEvents } from '../../utils/calendarEvents';
 import { useMinuteClock } from '../../composables/useMinuteClock';
 import { localDateStr } from '../../utils/formatters';
 import type { CalendarEvent } from '../../types/calendar';
@@ -347,17 +347,12 @@ const tomorrowStr = computed(() => {
 });
 
 function eventsForDate(dateStr: string): CalendarSlideEvent[] {
-  const items: CalendarSlideEvent[] = [];
-  calendarEntries.forEach((entry, idx) => {
-    if (!entry.entity) return;
-    const color = calendarColor(entry, idx, haStore.states);
-    const name = calendarName(entry, haStore.states);
-    for (const event of calendarStore.events[entry.entity] ?? []) {
-      if (event.start.slice(0, 10) === dateStr) items.push({ event, color, calendarName: name });
-    }
-  });
-  items.sort((a, b) => a.event.start.localeCompare(b.event.start));
-  return items;
+  return collectCalendarEvents(
+    calendarEntries,
+    calendarStore.events,
+    haStore.states,
+    ({ event }) => event.start.slice(0, 10) === dateStr,
+  );
 }
 
 const todayEvents = computed<CalendarSlideEvent[]>(() => eventsForDate(todayStr.value));
