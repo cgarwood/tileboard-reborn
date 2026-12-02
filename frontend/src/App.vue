@@ -37,8 +37,7 @@ import NotificationOverlay from './components/notifications/NotificationOverlay.
 import { useNotificationsStore } from './stores/notifications';
 import { NOTIFICATION_ACTION_EVENT } from './utils/notificationData';
 import { useMoreInfoStore } from './stores/more-info';
-import type { ScreensaverConfig } from './types/screensaver';
-import type { WeatherAlertConfig, SendSpinConfig, EventsConfig } from './types/config';
+import type { EventsConfig } from './types/config';
 
 // Only rendered when Sendspin is configured.
 const SendspinBar = defineAsyncComponent(() => import('./components/sendspin/SendspinBar.vue'));
@@ -100,15 +99,15 @@ watch(
   (config) => {
     applyResources(config?.resources, configStore.configUrl);
     if (config) {
-      void haStore.connect(config.ha_url as string);
+      void haStore.connect(config.ha_url);
       if (config.screensaver) {
-        void screensaverStore.initialize(config.screensaver as ScreensaverConfig);
+        void screensaverStore.initialize(config.screensaver);
       }
       if (config.weather_alerts) {
-        weatherAlertsStore.initialize(config.weather_alerts as WeatherAlertConfig);
+        weatherAlertsStore.initialize(config.weather_alerts);
       }
       if (config.sendspin) {
-        void sendspinStore.initialize(config.sendspin as SendSpinConfig);
+        void sendspinStore.initialize(config.sendspin);
       }
     } else {
       haStore.disconnect();
@@ -129,7 +128,7 @@ watch(
       unsubNotificationActions = null;
     }
     if (connected && notificationsStore.enabled) void subscribeNotificationActions();
-    const eventsConfig = (configStore.config?.events as EventsConfig[] | undefined) ?? [];
+    const eventsConfig = configStore.config?.events ?? [];
     // Events the config asked for itself; notifications are on by default, so they don't count
     const explicit = eventsConfig.length > 0 || !!configStore.config?.sendspin;
     if (!connected || (!explicit && !notificationsStore.enabled)) return;

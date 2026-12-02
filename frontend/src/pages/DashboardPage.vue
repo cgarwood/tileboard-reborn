@@ -28,14 +28,13 @@ import { useRoute } from 'vue-router';
 import { useConfigStore } from '../stores/config';
 import GridSection from '../components/GridSection.vue';
 import { useLayout } from '../composables/useLayout';
-import type { Config } from '../types/config';
 import type { Section } from '../types/sections';
 
 const route = useRoute();
 const configStore = useConfigStore();
 const { orientation, navPosition } = useLayout();
 
-const config = computed(() => configStore.config as Config | null);
+const config = computed(() => configStore.config);
 const pages = computed(() => config.value?.pages ?? []);
 const topLevelGridSize = computed(() => config.value?.grid_size);
 

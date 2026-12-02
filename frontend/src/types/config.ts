@@ -1,18 +1,22 @@
+import type { ActionConfig } from './actions';
+import type { Page } from './page';
 import type { ScreensaverConfig } from './screensaver';
 
+/** The dashboard config, as served by `/config/{name}`. Only `ha_url` is required. */
 export type Config = {
   ha_url: string;
-  name: string;
-  id: string;
+  /** Shown in the header. Default "TileBoard" */
+  name?: string;
+  /** Identifies this dashboard to notification targets */
+  id?: string;
   grid_size?: number;
   layout?: LayoutConfig;
   weather_alerts?: WeatherAlertConfig;
   screensaver?: ScreensaverConfig;
   sendspin?: SendSpinConfig;
-  plex?: PlexConfig;
   restrictions?: RestrictionConfig;
-  pages: PagesConfig[];
-  events: EventsConfig[];
+  pages?: Page[];
+  events?: EventsConfig[];
   resources?: ResourceConfig[];
   /** `false` turns notifications off. */
   notifications?: NotificationsConfig | false;
@@ -52,7 +56,7 @@ export type HeaderConfig = {
 /** Android audio streams Fully Kiosk can set the volume of. Sendspin and other web audio play on `media`. */
 export type VolumeStream = 'media' | 'notification' | 'alarm' | 'system' | 'ring';
 
-/** `module` is reserved for custom widgets and not loaded yet */
+/** `css` adds a stylesheet; `module` imports a script (custom widgets) */
 export type ResourceType = 'css' | 'module';
 
 export type ResourceConfig = {
@@ -70,20 +74,13 @@ export type SendSpinConfig = {
   name: string;
 };
 
-export type PlexConfig = {
-  server: string;
-  port: number;
-  protocol: 'http' | 'https';
-  token: string;
-};
-
 export type RestrictionConfig = {
   [id: string]: {
     name: string;
     conditions?: RestrictionCondition[];
     pin?: RestrictionsPinConfig;
     unlock_time?: number;
-    confirm?: RestictionsConfirmConfig;
+    confirm?: RestrictionsConfirmConfig;
   };
 };
 
@@ -97,15 +94,9 @@ export type RestrictionsPinConfig = {
   message: string;
 };
 
-export type RestictionsConfirmConfig = {
+export type RestrictionsConfirmConfig = {
   message: string;
 };
-
-import type { Page } from './page';
-
-export type PagesConfig = Page;
-
-import type { ActionConfig } from './actions';
 
 export type EventsConfig = {
   command: string;

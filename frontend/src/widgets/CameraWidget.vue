@@ -48,7 +48,6 @@ import { useConfigStore } from '../stores/config';
 import { useScreensaverStore } from '../stores/screensaver';
 import { useDocumentVisible } from '../composables/useDocumentVisible';
 import type { Widget } from '../types/widgets';
-import type { Config } from '../types/config';
 
 const props = defineProps<{ widget: Widget }>();
 
@@ -61,7 +60,7 @@ const { title, subtitle } = useWidget(() => props.widget);
 const { withUnlock } = useRestriction(() => props.widget);
 
 const haUrl = computed(() => {
-  const url = (configStore.config as Config | null)?.ha_url ?? '';
+  const url = configStore.config?.ha_url ?? '';
   return url.replace(/\/$/, '');
 });
 

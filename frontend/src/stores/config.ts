@@ -1,5 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import { ref } from 'vue';
+import type { Config } from '../types/config';
 
 const CONFIG_URL_KEY = 'tileboard:configUrl';
 
@@ -17,7 +18,7 @@ async function describeConfigFailure(response: Response): Promise<string> {
 
 export const useConfigStore = defineStore('configStore', () => {
   const configUrl = ref<string | null>(localStorage.getItem(CONFIG_URL_KEY));
-  const config = ref<Record<string, unknown> | null>(null);
+  const config = ref<Config | null>(null);
   // Incremented on every successful load; the dashboard keys on it so a reload remounts all
   // widgets. Widgets can therefore treat their config as fixed for their lifetime.
   const version = ref(0);
@@ -37,13 +38,17 @@ export const useConfigStore = defineStore('configStore', () => {
         throw new Error("Couldn't reach the server");
       }
       if (!response.ok) throw new Error(await describeConfigFailure(response));
-      let data: Record<string, unknown>;
+      let data: unknown;
       try {
-        data = (await response.json()) as Record<string, unknown>;
+        data = await response.json();
       } catch {
         throw new Error('The config is not valid JSON');
       }
-      config.value = data;
+      // The only check on its shape: everything else reads config keys defensively
+      if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+        throw new Error('The config must be a mapping of settings, not a list or a single value');
+      }
+      config.value = data as Config;
       version.value++;
       configUrl.value = url;
       failedUrl.value = null;

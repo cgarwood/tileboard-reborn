@@ -125,7 +125,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
   const criticalQueue = ref<TileboardNotification[]>([]);
 
   const config = computed<NotificationsConfig | false>(() => {
-    const value = configStore.config?.notifications as NotificationsConfig | false | undefined;
+    const value = configStore.config?.notifications;
     return value === false ? false : (value ?? {});
   });
   const enabled = computed(() => config.value !== false);

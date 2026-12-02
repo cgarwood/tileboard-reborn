@@ -7,7 +7,6 @@ import { useMoreInfoStore } from '../stores/more-info';
 import { useNotificationsStore, type TileboardNotification } from '../stores/notifications';
 import { useRestriction } from './useRestriction';
 import { parseUri, type NotificationAction } from '../utils/notificationData';
-import type { Config, NotificationsConfig } from '../types/config';
 import type { Widget } from '../types/widgets';
 import RestrictionConfirmDialog from '../components/dialogs/RestrictionConfirmDialog.vue';
 
@@ -21,9 +20,9 @@ export function useNotificationResponse() {
 
   // A name that isn't in `restrictions` falls back to a plain confirmation
   const restrictionName = computed(() => {
-    const config = configStore.config?.notifications as NotificationsConfig | false | undefined;
+    const config = configStore.config?.notifications;
     const name = config ? config.restriction : undefined;
-    return name && (configStore.config as Config | null)?.restrictions?.[name] ? name : undefined;
+    return name && configStore.config?.restrictions?.[name] ? name : undefined;
   });
   // Restrictions belong to widgets, so `notifications.restriction` gets a stand-in one
   const restrictionWidget = computed<Widget>(() => ({

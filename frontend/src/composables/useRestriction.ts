@@ -4,7 +4,7 @@ import { useQuasar } from 'quasar';
 import { useConfigStore } from '../stores/config';
 import { useHomeAssistantStore } from '../stores/home-assistant';
 import { useRestrictionsStore } from '../stores/restrictions';
-import type { Config, RestrictionConfig } from '../types/config';
+import type { RestrictionConfig } from '../types/config';
 import type { Widget } from '../types/widgets';
 import RestrictionConfirmDialog from '../components/dialogs/RestrictionConfirmDialog.vue';
 import RestrictionPinDialog from '../components/dialogs/RestrictionPinDialog.vue';
@@ -36,7 +36,7 @@ function createRestriction(widget: () => Widget) {
   const restrictionDef = computed((): RestrictionDef | null => {
     const id = restrictionId.value;
     if (!id) return null;
-    return (configStore.config as Config | null)?.restrictions?.[id] ?? null;
+    return configStore.config?.restrictions?.[id] ?? null;
   });
 
   const isActive = computed(() => {

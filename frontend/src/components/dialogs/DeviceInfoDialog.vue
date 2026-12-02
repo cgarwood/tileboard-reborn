@@ -58,7 +58,6 @@ import { useHomeAssistantStore } from '../../stores/home-assistant';
 import { useSendspinStore } from '../../stores/sendspin';
 import { getTileboardId } from '../../utils/tileboardId';
 import { forceReload } from '../../utils/forceReload';
-import type { SendSpinConfig } from '../../types/config';
 
 const emit = defineEmits<{ hide: [] }>();
 
@@ -156,7 +155,7 @@ const haSection = computed<Section>(() => ({
 }));
 
 const sendspinSection = computed<Section | null>(() => {
-  const config = configStore.config?.sendspin as SendSpinConfig | undefined;
+  const config = configStore.config?.sendspin;
   if (!config) return null;
   const status: Status = sendspinStore.connected
     ? 'on'
@@ -185,7 +184,7 @@ const dashboardSection = computed<Section>(() => ({
   title: 'Dashboard',
   icon: 'mdi-view-dashboard-outline',
   rows: rows([
-    ['Name', configStore.config?.name as string | undefined],
+    ['Name', configStore.config?.name],
     ['Config', configStore.configUrl],
   ]),
 }));

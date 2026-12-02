@@ -213,7 +213,7 @@ import { useLayout } from '../composables/useLayout';
 import WeatherAlertDialog from '../components/dialogs/WeatherAlertDialog.vue';
 import FullyKioskBattery from '../components/FullyKioskBattery.vue';
 import FullyKioskVolume from '../components/FullyKioskVolume.vue';
-import type { Config, VolumeStream } from '@/types/config';
+import type { VolumeStream } from '@/types/config';
 import type { WeatherAlert } from '../types/weather-alerts';
 
 // Only loaded when opened from the menu.
@@ -248,7 +248,7 @@ async function reloadConfig() {
 const haStore = useHomeAssistantStore();
 const route = useRoute();
 
-const pages = computed(() => (configStore.config as Config | null)?.pages ?? []);
+const pages = computed(() => configStore.config?.pages ?? []);
 const navPages = computed(() =>
   pages.value.filter((p) => evaluateVisibility(p.visibility, haStore.states)),
 );
@@ -271,7 +271,7 @@ function goToPage(pageId: string) {
 }
 
 const { navPosition } = useLayout();
-const headerConfig = computed(() => (configStore.config as Config | null)?.layout?.header ?? {});
+const headerConfig = computed(() => configStore.config?.layout?.header ?? {});
 
 const DEFAULT_VOLUME_STREAMS: VolumeStream[] = ['media'];
 // Device volume needs Fully Kiosk's JavaScript interface.

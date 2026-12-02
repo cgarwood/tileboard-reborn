@@ -1,6 +1,5 @@
 import { computed, shallowRef } from 'vue';
 import { useConfigStore } from '../stores/config';
-import type { LayoutConfig } from '../types/config';
 
 export type Orientation = 'landscape' | 'portrait';
 export type NavPosition = 'left' | 'bottom';
@@ -25,7 +24,7 @@ function watchDeviceOrientation() {
 export function useLayout() {
   watchDeviceOrientation();
   const configStore = useConfigStore();
-  const layoutConfig = computed(() => (configStore.config?.layout ?? {}) as LayoutConfig);
+  const layoutConfig = computed(() => configStore.config?.layout ?? {});
 
   const orientation = computed<Orientation>(() => {
     const setting = layoutConfig.value.orientation ?? 'auto';
