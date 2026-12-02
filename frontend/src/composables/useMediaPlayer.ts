@@ -1,6 +1,6 @@
-import { computed, onScopeDispose, ref, watchEffect } from 'vue';
+import { computed } from 'vue';
 import { useHomeAssistantStore } from '../stores/home-assistant';
-import { useDocumentVisible } from './useDocumentVisible';
+import { useSecondClock } from './useSecondClock';
 import { getEntityIcon } from '../utils/haIcons';
 import {
   MediaPlayerFeature,
@@ -131,32 +131,17 @@ export type MediaPlayer = ReturnType<typeof useMediaPlayer>;
 /**
  * The current item's position and duration in seconds. HA only reports the position when it
  * changes state, stamped with `media_position_updated_at`, so while playing it's extrapolated from
- * that, ticking once a second (and not at all while the screen is off).
+ * that, on the shared second clock. `visible` says whether the caller is showing it: the clock only
+ * ticks for callers that are (and not at all while the screen is off).
  */
-export function useMediaPosition(player: MediaPlayer) {
-  const visible = useDocumentVisible();
-  const now = ref(Date.now());
-  let timer: ReturnType<typeof setInterval> | null = null;
-
+export function useMediaPosition(player: MediaPlayer, visible: () => boolean = () => true) {
   const duration = computed(() => {
     const d = player.attrs.value.media_duration;
     return typeof d === 'number' && d > 0 ? d : null;
   });
 
-  const ticking = computed(() => player.isPlaying.value && duration.value != null && visible.value);
-
-  watchEffect(() => {
-    if (ticking.value && !timer) {
-      now.value = Date.now();
-      timer = setInterval(() => (now.value = Date.now()), 1000);
-    } else if (!ticking.value && timer) {
-      clearInterval(timer);
-      timer = null;
-    }
-  });
-  onScopeDispose(() => {
-    if (timer) clearInterval(timer);
-  });
+  const ticking = computed(() => player.isPlaying.value && duration.value != null && visible());
+  const clock = useSecondClock(() => ticking.value);
 
   const position = computed(() => {
     const a = player.attrs.value;
@@ -165,7 +150,9 @@ export function useMediaPosition(player: MediaPlayer) {
     let pos = base;
     if (player.isPlaying.value && typeof a.media_position_updated_at === 'string') {
       const updated = Date.parse(a.media_position_updated_at);
-      if (!Number.isNaN(updated)) pos += Math.max(0, now.value - updated) / 1000;
+      // Only track the clock while ticking: other callers can keep it running for this one too.
+      const now = ticking.value ? clock.value : Date.now();
+      if (!Number.isNaN(updated)) pos += Math.max(0, now - updated) / 1000;
     }
     return Math.min(pos, duration.value);
   });

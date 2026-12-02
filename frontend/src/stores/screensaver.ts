@@ -36,6 +36,11 @@ function normalizeNowPlaying(raw: unknown): NowPlayingSlideConfig[] {
 
 export const useScreensaverStore = defineStore('screensaver', () => {
   const active = ref(false);
+  /**
+   * True while the screensaver fully covers the dashboard (set by App.vue once it has faded in).
+   * The dashboard stays mounted but hidden, so per-second work for it can pause.
+   */
+  const dashboardHidden = ref(false);
   const slides = ref<Slide[]>([]);
   const slideSpeedMs = ref(SLIDE_SPEED_DEFAULT * 1000);
   const weatherEntity = ref<string | null>(null);
@@ -167,6 +172,7 @@ export const useScreensaverStore = defineStore('screensaver', () => {
 
   return {
     active,
+    dashboardHidden,
     slides,
     slideSpeedMs,
     weatherEntity,

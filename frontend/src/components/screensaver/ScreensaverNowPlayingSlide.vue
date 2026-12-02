@@ -92,7 +92,8 @@ const props = defineProps<{
 }>();
 
 const player = useMediaPlayer(() => props.config.entity);
-const { position, duration, progress, canSeek } = useMediaPosition(player);
+// Invisible neighbours don't need a running position.
+const { position, duration, progress, canSeek } = useMediaPosition(player, () => props.active);
 
 const buttons = useMediaControls(
   player,

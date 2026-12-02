@@ -1,9 +1,11 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
-import { computed, ref, shallowRef } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import type { SendspinPlayer, ControllerCommand, ServerStateMetadata } from '@sendspin/sendspin-js';
 import type { SendSpinConfig } from '../types/config';
 import { getTileboardId } from '../utils/tileboardId';
 import { describeError, useIssuesStore } from './issues';
+import { useScreensaverStore } from './screensaver';
+import { useSecondClock } from '../composables/useSecondClock';
 
 export const useSendspinStore = defineStore('sendspin', () => {
   const player = shallowRef<SendspinPlayer | null>(null);
@@ -24,27 +26,22 @@ export const useSendspinStore = defineStore('sendspin', () => {
   // with `announce` (see the notifications store), not by the player.
   const isAnnouncement = computed(() => isPlaying.value && !metadata.value?.title);
 
-  let progressTimer: ReturnType<typeof setInterval> | null = null;
-
+  // The position is shown to the second, so it's stored in whole seconds: readers re-render once a
+  // second, on the shared clock, and not at all while the screensaver covers the bar.
   function updateProgress() {
     const tp = player.value?.trackProgress;
     if (tp) {
-      trackPositionMs.value = Math.max(0, tp.positionMs);
+      trackPositionMs.value = Math.floor(Math.max(0, tp.positionMs) / 1000) * 1000;
       trackDurationMs.value = tp.durationMs;
     }
   }
 
-  function startProgressTimer() {
-    if (progressTimer) return;
-    progressTimer = setInterval(updateProgress, 500);
-  }
-
-  function stopProgressTimer() {
-    if (progressTimer) {
-      clearInterval(progressTimer);
-      progressTimer = null;
-    }
-  }
+  const screensaverStore = useScreensaverStore();
+  const progressVisible = () => isPlaying.value && !screensaverStore.dashboardHidden;
+  const clock = useSecondClock(progressVisible);
+  watch(clock, () => {
+    if (progressVisible()) updateProgress();
+  });
 
   let initializing = false;
 
@@ -87,12 +84,7 @@ export const useSendspinStore = defineStore('sendspin', () => {
         if (meta?.repeat != null) repeat.value = meta.repeat ?? 'off';
         if (meta?.shuffle != null) shuffle.value = meta.shuffle ?? false;
 
-        if (state.isPlaying) {
-          startProgressTimer();
-          updateProgress();
-        } else {
-          stopProgressTimer();
-        }
+        updateProgress();
       },
       reconnect: {
         onReconnecting: () => {

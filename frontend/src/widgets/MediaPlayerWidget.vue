@@ -134,6 +134,7 @@ import {
 } from '../composables/useMediaControls';
 import { useImageFallback } from '../composables/useImageFallback';
 import { useMoreInfoStore } from '../stores/more-info';
+import { useScreensaverStore } from '../stores/screensaver';
 import { cssUrl } from '../utils/cssUrl';
 import { formatEntityState } from '../utils/stateDisplay';
 import { joinMediaText } from '../utils/mediaPlayer';
@@ -148,7 +149,13 @@ const { withUnlock, isLocked } = useRestriction(() => props.widget);
 const { size, width, height } = useWidgetSize(() => props.widget);
 
 const player = useMediaPlayer(() => props.widget.entity);
-const { position, progress: rawProgress, canSeek } = useMediaPosition(player);
+// Paused while the screensaver hides the dashboard.
+const screensaverStore = useScreensaverStore();
+const {
+  position,
+  progress: rawProgress,
+  canSeek,
+} = useMediaPosition(player, () => !screensaverStore.dashboardHidden);
 
 // --- Config ---
 

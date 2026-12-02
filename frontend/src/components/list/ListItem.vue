@@ -56,8 +56,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue';
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import { useHomeAssistantStore } from '../../stores/home-assistant';
+import { useScreensaverStore } from '../../stores/screensaver';
 import { useRestriction } from '../../composables/useRestriction';
 import { makeResolveCtx, resolveWidgetProp } from '../../utils/resolveWidgetProp';
 import { formatEntityState } from '../../utils/stateDisplay';
@@ -80,7 +81,9 @@ const entityState = computed(() => entityData.value?.state ?? null);
 const entityAttrs = computed(() => (entityData.value?.attributes ?? {}) as Record<string, unknown>);
 const domain = computed(() => props.item.entity?.split('.')[0] ?? '');
 
-// Periodic refresh for custom JS state templates
+// Periodic refresh for custom JS state templates. Skipped while the screensaver hides the
+// dashboard, with one refresh when it shows again.
+const screensaverStore = useScreensaverStore();
 const refreshTick = ref(0);
 let refreshTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -88,8 +91,14 @@ onMounted(() => {
   const interval = props.item.refresh_interval;
   if (interval && props.item.state) {
     refreshTimer = setInterval(() => {
-      refreshTick.value++;
+      if (!screensaverStore.dashboardHidden) refreshTick.value++;
     }, interval);
+    watch(
+      () => screensaverStore.dashboardHidden,
+      (hidden) => {
+        if (!hidden) refreshTick.value++;
+      },
+    );
   }
 });
 

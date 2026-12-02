@@ -1,12 +1,12 @@
 <template>
   <!-- Hidden (still mounted) while fully covered by the screensaver, so the browser skips its
        style/layout/paint work; shown again as soon as the screensaver starts fading out. -->
-  <router-view v-show="!dashboardHidden" />
+  <router-view v-show="!screensaverStore.dashboardHidden" />
   <SendspinBar v-if="sendspinStore.connected || sendspinStore.connecting" />
   <transition
     name="screensaver"
-    @after-enter="dashboardHidden = true"
-    @before-leave="dashboardHidden = false"
+    @after-enter="screensaverStore.dashboardHidden = true"
+    @before-leave="screensaverStore.dashboardHidden = false"
   >
     <ScreensaverOverlay v-if="screensaverStore.active" />
   </transition>
@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent, ref, watch, watchEffect, onMounted, onUnmounted } from 'vue';
+import { defineAsyncComponent, watch, watchEffect, onMounted, onUnmounted } from 'vue';
 import { useLayout } from './composables/useLayout';
 import { useConfigStore } from './stores/config';
 import { useHomeAssistantStore } from './stores/home-assistant';
@@ -55,8 +55,6 @@ const sendspinStore = useSendspinStore();
 const notificationsStore = useNotificationsStore();
 const moreInfoStore = useMoreInfoStore();
 const { executeActions } = useActionExecutor();
-
-const dashboardHidden = ref(false);
 
 stripReloadParam();
 
