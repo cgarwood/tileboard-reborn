@@ -163,7 +163,7 @@
           v-model="currentSlide"
           animated
           infinite
-          :autoplay="7000"
+          :autoplay="alertAutoplay"
           transition-prev="slide-right"
           transition-next="slide-left"
           class="alert-footer-carousel"
@@ -340,6 +340,11 @@ const layoutBackgroundStyle = computed(() => {
 const weatherAlertsStore = useWeatherAlertsStore();
 const currentSlide = ref(0);
 const selectedAlert = ref<WeatherAlert | null>(null);
+// Cycle only when there's more than one alert to show, and not under the screensaver: each slide
+// change is a transition, and the footer stays mounted (hidden) while the screensaver is up.
+const alertAutoplay = computed(() =>
+  weatherAlertsStore.alerts.length > 1 && !screensaverStore.active ? 7000 : false,
+);
 
 watch(
   () => weatherAlertsStore.alerts,
