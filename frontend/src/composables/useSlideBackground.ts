@@ -3,6 +3,7 @@ import type { Ref } from 'vue';
 import { useHomeAssistantStore } from '../stores/home-assistant';
 import { resolveWidgetProp } from '../utils/resolveWidgetProp';
 import type { SlideBackground } from '../types/screensaver';
+import { cssUrl } from '../utils/cssUrl';
 
 const NULL_ENTITY = { state: null as unknown as string, attributes: {} };
 
@@ -92,5 +93,5 @@ export function useSlideBackground(
 
 /** Style binding that hands a background URL to the slide's CSS as `--slide-bg`. */
 export function slideBackgroundStyle(url: string | null): Record<string, string> {
-  return url ? { '--slide-bg': `url(${JSON.stringify(url)})` } : {};
+  return url ? { '--slide-bg': cssUrl(url) } : {};
 }

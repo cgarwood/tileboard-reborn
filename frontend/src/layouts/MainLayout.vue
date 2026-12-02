@@ -207,6 +207,7 @@ import { useWeatherAlertsStore } from '../stores/weather-alerts';
 import { describeError, useIssuesStore } from '../stores/issues';
 import { useNotificationsStore } from '../stores/notifications';
 import { resolveWidgetProp } from '../utils/resolveWidgetProp';
+import { cssUrl } from '../utils/cssUrl';
 import { evaluateVisibility } from '../composables/useVisibility';
 import { useLayout } from '../composables/useLayout';
 import WeatherAlertDialog from '../components/dialogs/WeatherAlertDialog.vue';
@@ -327,7 +328,7 @@ const layoutBackgroundStyle = computed(() => {
   return {
     ...(bg.image
       ? {
-          backgroundImage: `url(${bg.image})`,
+          backgroundImage: cssUrl(bg.image),
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }

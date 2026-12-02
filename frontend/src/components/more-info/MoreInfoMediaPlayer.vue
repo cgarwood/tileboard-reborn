@@ -4,7 +4,7 @@
 
     <div class="mi-media__art-col">
       <div class="mi-media__art">
-        <img v-if="art" :src="art" alt="" @error="artFailed = true" />
+        <img v-if="art" :src="art" alt="" @error="onArtError" />
         <q-icon v-else :name="placeholderIcon" size="72px" />
       </div>
     </div>
@@ -217,9 +217,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useMediaPlayer, useMediaPosition } from '../../composables/useMediaPlayer';
-import { getEntityIcon } from '../../utils/haIcons';
+import { useImageFallback } from '../../composables/useImageFallback';
+import { cssUrl } from '../../utils/cssUrl';
 import { formatEntityState } from '../../utils/stateDisplay';
 import { MediaPlayerFeature as F, formatMediaTime, joinMediaText } from '../../utils/mediaPlayer';
 
@@ -237,17 +238,8 @@ const seekStep = computed(() => (props.seekStep && props.seekStep > 0 ? props.se
 
 // --- Artwork ---
 
-const artFailed = ref(false);
-watch(player.artwork, () => (artFailed.value = false));
-const art = computed(() => (artFailed.value ? null : player.artwork.value));
-
-const placeholderIcon = computed(
-  () => (player.attrs.value.icon as string | undefined) ?? getEntityIcon(player.entity.value),
-);
-
-function cssUrl(url: string): string {
-  return `url("${url.replace(/["\\\n]/g, encodeURIComponent)}")`;
-}
+const { src: art, onError: onArtError } = useImageFallback(() => player.artwork.value);
+const placeholderIcon = player.icon;
 
 // --- Text ---
 

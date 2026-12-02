@@ -69,6 +69,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useSendspinStore } from '../../stores/sendspin';
+import { formatMediaTime } from '../../utils/mediaPlayer';
 import SendspinDialog from './SendspinDialog.vue';
 
 const store = useSendspinStore();
@@ -95,12 +96,9 @@ const progressPercent = computed(() => {
   return Math.min(100, (store.trackPositionMs / store.trackDurationMs) * 100);
 });
 
+/** `m:ss`, or `h:mm:ss` from an hour up. */
 function formatMs(ms: number): string {
-  if (ms <= 0) return '0:00';
-  const totalSec = Math.floor(ms / 1000);
-  const min = Math.floor(totalSec / 60);
-  const sec = totalSec % 60;
-  return `${min}:${sec.toString().padStart(2, '0')}`;
+  return formatMediaTime(ms / 1000);
 }
 </script>
 

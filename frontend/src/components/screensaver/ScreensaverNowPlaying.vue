@@ -6,11 +6,11 @@
   >
     <template v-if="showArtwork">
       <img
-        v-if="track.artwork && !artworkFailed"
-        :src="track.artwork"
+        v-if="artwork"
+        :src="artwork"
         class="screensaver-now-playing__art"
         alt=""
-        @error="artworkFailed = true"
+        @error="onArtworkError"
       />
       <div v-else class="screensaver-now-playing__art screensaver-now-playing__art--placeholder">
         <q-icon :name="track.icon" />
@@ -30,9 +30,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { useHomeAssistantStore } from '../../stores/home-assistant';
+import { computed } from 'vue';
 import { useSendspinStore } from '../../stores/sendspin';
+import { useMediaPlayer } from '../../composables/useMediaPlayer';
+import { useImageFallback } from '../../composables/useImageFallback';
+import { joinMediaText } from '../../utils/mediaPlayer';
 import { useConfigStore } from '../../stores/config';
 import { useIssuesStore } from '../../stores/issues';
 import type { NowPlayingOverlayConfig, OverlayMode } from '../../types/screensaver';
@@ -40,7 +42,6 @@ import type { NowPlayingOverlayConfig, OverlayMode } from '../../types/screensav
 // Compact is a single line with small artwork.
 const props = defineProps<{ config: NowPlayingOverlayConfig; mode: OverlayMode }>();
 
-const haStore = useHomeAssistantStore();
 const sendspinStore = useSendspinStore();
 const configStore = useConfigStore();
 
@@ -64,28 +65,17 @@ interface Track {
 const showPaused = computed(() => props.config.paused === true);
 const showArtwork = computed(() => props.config.artwork !== false);
 
-function joined(...parts: unknown[]): string {
-  return parts.filter((p): p is string => typeof p === 'string' && p !== '').join(' · ');
-}
-
-/** HA serves `entity_picture` as a path (with its own access token) on the HA host. */
-function absoluteUrl(path: string): string {
-  if (/^https?:\/\//.test(path) || !haStore.hassUrl) return path;
-  return `${haStore.hassUrl.replace(/\/$/, '')}${path}`;
-}
+const player = useMediaPlayer(() => props.config.entity);
 
 const entityTrack = computed<Track | null>(() => {
-  const entity = props.config.entity ? haStore.states[props.config.entity] : undefined;
-  if (!entity) return null;
-  const playing = entity.state === 'playing';
-  if (!playing && !(showPaused.value && entity.state === 'paused')) return null;
-  const a = entity.attributes;
-  const picture = a.entity_picture;
+  if (!player.entity.value) return null;
+  const playing = player.isPlaying.value;
+  if (!playing && !(showPaused.value && player.state.value === 'paused')) return null;
   return {
     // Apps and TV inputs often have no title; fall back to the app, then the player's name.
-    title: String(a.media_title ?? a.app_name ?? a.friendly_name ?? entity.entity_id),
-    subtitle: joined(a.media_artist ?? a.media_album_artist, a.media_album_name),
-    artwork: picture ? absoluteUrl(picture) : null,
+    title: player.mediaTitle.value ?? player.appName.value ?? player.friendlyName.value,
+    subtitle: joinMediaText(player.mediaArtist.value, player.mediaAlbum.value),
+    artwork: player.artwork.value,
     icon: 'mdi-music',
     playing,
   };
@@ -98,7 +88,7 @@ const sendspinTrack = computed<Track | null>(() => {
   if (!playing && !showPaused.value) return null;
   return {
     title: meta.title,
-    subtitle: joined(meta.artist, meta.album),
+    subtitle: joinMediaText(meta.artist, meta.album),
     artwork: meta.artwork_url ?? null,
     icon: 'mdi-music',
     playing,
@@ -108,13 +98,7 @@ const sendspinTrack = computed<Track | null>(() => {
 const track = computed(() => (props.config.entity ? entityTrack.value : sendspinTrack.value));
 
 // A broken image falls back to the icon until the artwork changes.
-const artworkFailed = ref(false);
-watch(
-  () => track.value?.artwork,
-  () => {
-    artworkFailed.value = false;
-  },
-);
+const { src: artwork, onError: onArtworkError } = useImageFallback(() => track.value?.artwork);
 </script>
 
 <style lang="scss" scoped>

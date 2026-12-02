@@ -1,6 +1,7 @@
 import { computed, onScopeDispose, ref, watchEffect } from 'vue';
 import { useHomeAssistantStore } from '../stores/home-assistant';
 import { useDocumentVisible } from './useDocumentVisible';
+import { getEntityIcon } from '../utils/haIcons';
 import {
   MediaPlayerFeature,
   isMediaActive,
@@ -51,6 +52,8 @@ export function useMediaPlayer(entityId: () => string | null | undefined) {
   const friendlyName = computed(() => str('friendly_name') ?? entityId() ?? '');
 
   const artwork = computed(() => mediaArtworkUrl(entity.value, haStore.hassUrl));
+  /** The entity's own `icon`, or the default for its device class. For when there's no artwork. */
+  const icon = computed(() => str('icon') ?? getEntityIcon(entity.value));
 
   const volume = computed(() => {
     const v = attrs.value.volume_level;
@@ -113,6 +116,7 @@ export function useMediaPlayer(entityId: () => string | null | undefined) {
     soundModeList,
     friendlyName,
     artwork,
+    icon,
     volume,
     muted,
     shuffle,

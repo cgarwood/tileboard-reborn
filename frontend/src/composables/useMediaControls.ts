@@ -1,6 +1,7 @@
 import { computed } from 'vue';
 import type { MediaPlayer } from './useMediaPlayer';
 import { MediaPlayerFeature as F } from '../utils/mediaPlayer';
+import { useIssuesStore } from '../stores/issues';
 
 export const MEDIA_CONTROL_NAMES = [
   'power',
@@ -28,6 +29,30 @@ export const DEFAULT_MEDIA_CONTROLS: MediaControlName[] = [
 
 export function isMediaControlName(name: unknown): name is MediaControlName {
   return (MEDIA_CONTROL_NAMES as readonly unknown[]).includes(name);
+}
+
+/**
+ * A configured `controls` list: the defaults when unset, and only the known names otherwise.
+ * Anything else is reported to Issues as a config warning naming `source` (e.g. "media_player
+ * widget"). Safe to call from a computed: reports are deduped.
+ */
+export function parseMediaControls(raw: unknown, source: string): MediaControlName[] {
+  if (raw === undefined) return DEFAULT_MEDIA_CONTROLS;
+  if (!Array.isArray(raw)) {
+    useIssuesStore().report('config', `${source}: \`controls\` must be a list`, {
+      level: 'warning',
+    });
+    return DEFAULT_MEDIA_CONTROLS;
+  }
+  const unknown = raw.filter((n) => !isMediaControlName(n));
+  if (unknown.length) {
+    useIssuesStore().report(
+      'config',
+      `${source}: unknown controls ${unknown.map((n) => `\`${String(n)}\``).join(', ')}`,
+      { level: 'warning' },
+    );
+  }
+  return raw.filter(isMediaControlName);
 }
 
 export interface MediaControlButton {

@@ -88,6 +88,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useSendspinStore } from '../../stores/sendspin';
+import { formatMediaTime } from '../../utils/mediaPlayer';
 
 const open = defineModel<boolean>({ required: true });
 const store = useSendspinStore();
@@ -102,12 +103,9 @@ const repeatIcon = computed(() => {
   return 'mdi-repeat';
 });
 
+/** `m:ss`, or `h:mm:ss` from an hour up. */
 function formatMs(ms: number): string {
-  if (ms <= 0) return '0:00';
-  const totalSec = Math.floor(ms / 1000);
-  const min = Math.floor(totalSec / 60);
-  const sec = totalSec % 60;
-  return `${min}:${sec.toString().padStart(2, '0')}`;
+  return formatMediaTime(ms / 1000);
 }
 </script>
 

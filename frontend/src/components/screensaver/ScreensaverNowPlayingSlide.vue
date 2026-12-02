@@ -4,7 +4,7 @@
 
     <div class="np-slide__content">
       <div class="np-slide__art">
-        <img v-if="art" :src="art" alt="" @error="artFailed = true" />
+        <img v-if="art" :src="art" alt="" @error="onArtError" />
         <q-icon v-else :name="placeholderIcon" />
       </div>
 
@@ -58,12 +58,7 @@
           </div>
           <div class="np-slide__next">
             <div class="np-slide__next-art">
-              <img
-                v-if="upNext.image && !nextArtFailed"
-                :src="upNext.image"
-                alt=""
-                @error="nextArtFailed = true"
-              />
+              <img v-if="nextArt" :src="nextArt" alt="" @error="onNextArtError" />
               <q-icon v-else name="mdi-music-note" />
             </div>
             <div class="np-slide__next-text">
@@ -81,11 +76,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useMediaPlayer, useMediaPosition } from '../../composables/useMediaPlayer';
 import { useMediaControls } from '../../composables/useMediaControls';
 import { useMusicAssistantQueue } from '../../composables/useMusicAssistantQueue';
-import { getEntityIcon } from '../../utils/haIcons';
+import { useImageFallback } from '../../composables/useImageFallback';
+import { cssUrl } from '../../utils/cssUrl';
 import { formatMediaTime, joinMediaText } from '../../utils/mediaPlayer';
 import type { NowPlayingSlideConfig } from '../../types/screensaver';
 
@@ -111,23 +107,9 @@ const { next: upNext, remaining } = useMusicAssistantQueue(
 
 // --- Artwork ---
 
-const artFailed = ref(false);
-watch(player.artwork, () => (artFailed.value = false));
-const art = computed(() => (artFailed.value ? null : player.artwork.value));
-
-const nextArtFailed = ref(false);
-watch(
-  () => upNext.value?.image,
-  () => (nextArtFailed.value = false),
-);
-
-const placeholderIcon = computed(
-  () => (player.attrs.value.icon as string | undefined) ?? getEntityIcon(player.entity.value),
-);
-
-function cssUrl(url: string): string {
-  return `url("${url.replace(/["\\\n]/g, encodeURIComponent)}")`;
-}
+const { src: art, onError: onArtError } = useImageFallback(() => player.artwork.value);
+const { src: nextArt, onError: onNextArtError } = useImageFallback(() => upNext.value?.image);
+const placeholderIcon = player.icon;
 
 // --- Text ---
 

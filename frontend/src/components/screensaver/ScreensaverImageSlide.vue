@@ -1,13 +1,14 @@
 <template>
   <div
     class="screensaver-image-slide"
-    :style="url ? { backgroundImage: `url(${url})` } : undefined"
+    :style="url ? { backgroundImage: cssUrl(url) } : undefined"
   />
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { useScreensaverStore } from '../../stores/screensaver';
+import { cssUrl } from '../../utils/cssUrl';
 import type { ImageSlide } from '../../types/screensaver';
 
 const props = defineProps<{ slide: ImageSlide }>();

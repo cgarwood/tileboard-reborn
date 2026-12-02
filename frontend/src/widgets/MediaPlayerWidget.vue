@@ -18,7 +18,7 @@
         :class="`media-player__art--${artMode}`"
         :style="artMode === 'side' ? { width: sideArtWidth } : undefined"
         alt=""
-        @error="artFailed = true"
+        @error="onArtError"
       />
       <div class="media-player__scrim" />
     </template>
@@ -120,22 +120,21 @@ registerWidgetDefaults('media_player', { width: 4, height: 2 });
 </script>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import BaseWidget from '../components/BaseWidget.vue';
 import { useWidget } from '../composables/useWidget';
 import { useWidgetSize } from '../composables/useWidgetSize';
 import { useRestriction } from '../composables/useRestriction';
 import { useMediaPlayer, useMediaPosition } from '../composables/useMediaPlayer';
 import {
-  DEFAULT_MEDIA_CONTROLS,
-  isMediaControlName,
+  parseMediaControls,
   useMediaControls,
   type MediaControlButton,
   type MediaControlName,
 } from '../composables/useMediaControls';
+import { useImageFallback } from '../composables/useImageFallback';
 import { useMoreInfoStore } from '../stores/more-info';
-import { useIssuesStore } from '../stores/issues';
-import { getEntityIcon } from '../utils/haIcons';
+import { cssUrl } from '../utils/cssUrl';
 import { formatEntityState } from '../utils/stateDisplay';
 import { joinMediaText } from '../utils/mediaPlayer';
 import type { Widget } from '../types/widgets';
@@ -153,27 +152,9 @@ const { position, progress: rawProgress, canSeek } = useMediaPosition(player);
 
 // --- Config ---
 
-const configuredControls = computed<MediaControlName[]>(() => {
-  const raw = props.widget.controls;
-  if (!Array.isArray(raw)) return DEFAULT_MEDIA_CONTROLS;
-  return raw.filter(isMediaControlName);
-});
-
-{
-  const raw = props.widget.controls;
-  const unknown = Array.isArray(raw) ? raw.filter((n) => !isMediaControlName(n)) : [];
-  if (raw !== undefined && !Array.isArray(raw)) {
-    useIssuesStore().report('config', 'media_player widget: `controls` must be a list', {
-      level: 'warning',
-    });
-  } else if (unknown.length) {
-    useIssuesStore().report(
-      'config',
-      `media_player widget: unknown controls ${unknown.map((n) => `\`${String(n)}\``).join(', ')}`,
-      { level: 'warning' },
-    );
-  }
-}
+const configuredControls = computed(() =>
+  parseMediaControls(props.widget.controls, 'media_player widget'),
+);
 
 const seekStep = computed(() => {
   const s = props.widget.seek_step;
@@ -188,13 +169,10 @@ const allButtons = useMediaControls(player, () => configuredControls.value, {
 
 // --- Artwork ---
 
-const artFailed = ref(false);
-watch(player.artwork, () => (artFailed.value = false));
+const { src: artSrc, onError: onArtError } = useImageFallback(() => player.artwork.value);
 
 const art = computed(() =>
-  props.widget.artwork !== false && player.isActive.value && !artFailed.value
-    ? player.artwork.value
-    : null,
+  props.widget.artwork !== false && player.isActive.value ? artSrc.value : null,
 );
 
 /**
@@ -220,18 +198,9 @@ const contentStyle = computed(() =>
     : undefined,
 );
 
-function cssUrl(url: string): string {
-  return `url("${url.replace(/["\\\n]/g, encodeURIComponent)}")`;
-}
-
 // --- Text ---
 
-const iconName = computed(
-  () =>
-    icon.value ??
-    (player.attrs.value.icon as string | undefined) ??
-    getEntityIcon(player.entity.value),
-);
+const iconName = computed(() => icon.value ?? player.icon.value);
 const iconStyle = computed(() => ({
   opacity: player.isOff.value ? 0.45 : 1,
   ...(iconColor.value ? { color: iconColor.value } : {}),
