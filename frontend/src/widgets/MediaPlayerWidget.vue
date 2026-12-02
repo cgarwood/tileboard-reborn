@@ -489,6 +489,7 @@ function handleClick() {
   height: 100%;
   background: var(--media-player-progress-color, #fff);
   transform-origin: left;
-  transition: transform 1s linear;
+  // No transition: a running transition keeps kiosk WebViews recompositing the whole screen
+  // every frame (measured ~19% of a core), and the bar only moves a pixel or two per tick.
 }
 </style>

@@ -298,7 +298,7 @@ $edge: clamp(16px, 5vh, 40px);
     height: 100%;
     background: #fff;
     transform-origin: left;
-    transition: transform 1s linear;
+    // No transition, same as the media player widget's progress bar.
   }
 
   &__times {

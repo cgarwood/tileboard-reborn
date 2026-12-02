@@ -11,7 +11,10 @@
     <div v-if="!minimized && hasMedia" class="ss-bar">
       <!-- Thin progress line at top -->
       <div class="ss-bar__track">
-        <div class="ss-bar__track-fill" :style="{ width: progressPercent + '%' }" />
+        <div
+          class="ss-bar__track-fill"
+          :style="{ transform: `scaleX(${progressPercent / 100})` }"
+        />
       </div>
 
       <div class="ss-bar__content">
@@ -125,7 +128,8 @@ function formatMs(ms: number): string {
   &__track-fill {
     height: 100%;
     background: var(--q-primary);
-    transition: width 0.5s linear;
+    transform-origin: left;
+    // Not width (layout on every tick), and no transition, same as the media player widget.
   }
 
   &__content {

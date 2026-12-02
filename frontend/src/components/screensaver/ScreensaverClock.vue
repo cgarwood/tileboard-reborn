@@ -2,7 +2,12 @@
   <div class="screensaver-clock" :class="{ 'screensaver-clock--compact': mode === 'compact' }">
     <div class="clock-time">
       <template v-for="part in timeParts.mainParts" :key="part.type">
-        <span v-if="part.type === 'literal'" class="clock-colon">{{ part.value }}</span>
+        <span
+          v-if="part.type === 'literal'"
+          class="clock-colon"
+          :class="{ 'clock-colon--dim': colonDim }"
+          >{{ part.value }}</span
+        >
         <template v-else>{{ part.value }}</template>
       </template>
       <span class="clock-ampm">{{ timeParts.period }}</span>
@@ -12,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useMinuteClock } from '../../composables/useMinuteClock';
 import { longDateFormat, timeFormat } from '../../utils/formatters';
 import type { OverlayMode, ScreensaverOverlayConfig } from '../../types/screensaver';
@@ -31,6 +36,22 @@ const timeParts = computed(() => {
 });
 
 const date = computed(() => longDateFormat.format(now.value));
+
+// Colon blink: dims briefly every 3 s. Driven by a timer toggling a class (with a short opacity
+// transition) rather than an infinite CSS animation, which keeps kiosk WebViews recompositing the
+// whole screen every frame for as long as the screensaver is up (measured ~30-60% of a core).
+const BLINK_PERIOD_MS = 3000;
+const BLINK_DIM_MS = 900;
+const colonDim = ref(false);
+let undimTimer: ReturnType<typeof setTimeout> | null = null;
+const blinkTimer = setInterval(() => {
+  colonDim.value = true;
+  undimTimer = setTimeout(() => (colonDim.value = false), BLINK_DIM_MS);
+}, BLINK_PERIOD_MS);
+onBeforeUnmount(() => {
+  clearInterval(blinkTimer);
+  if (undimTimer) clearTimeout(undimTimer);
+});
 </script>
 
 <style lang="scss" scoped>
@@ -54,22 +75,13 @@ const date = computed(() => longDateFormat.format(now.value));
 }
 
 .clock-colon {
-  animation: colon-blink 3s ease-in-out infinite;
   font-size: 128px;
   padding: 10px;
+  transition: opacity 0.4s ease-in-out;
 }
 
-@keyframes colon-blink {
-  0%,
-  35% {
-    opacity: 1;
-  }
-  65% {
-    opacity: 0.05;
-  }
-  100% {
-    opacity: 1;
-  }
+.clock-colon--dim {
+  opacity: 0.05;
 }
 
 .clock-ampm {
