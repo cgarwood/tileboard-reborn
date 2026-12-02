@@ -61,6 +61,15 @@ chart:
     default: '#43a047'
 ```
 
+### Where the history comes from
+
+The chart's data depends on the sensor's `state_class`:
+
+- **`measurement`:** 5-minute means from HA's long-term statistics.
+- **`total` and `total_increasing`:** the 5-minute values from HA's long-term statistics.
+- **No `state_class`:** every state change in the window. A sensor that updates every few seconds can have tens of thousands of these over 24 hours, which is slow to load on a tablet. Past 20,000 the dashboard lists a warning under Issues.
+  - To fix it, give the sensor a `state_class` in HA (for example with `customize`), or lower `hours`.
+
 ## More-info Dialog
 
 Long-pressing the widget opens a detail dialog with a full interactive history chart (if the entity has a numeric `unit_of_measurement`). See [More-info Configuration](../more-info.md) for customization options.

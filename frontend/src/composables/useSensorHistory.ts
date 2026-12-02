@@ -1,6 +1,7 @@
 import { computed, effectScope, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import type { Ref, ShallowRef } from 'vue';
 import { useHomeAssistantStore } from '../stores/home-assistant';
+import { useIssuesStore } from '../stores/issues';
 
 export interface HistoryPoint {
   t: number; // unix seconds
@@ -36,6 +37,20 @@ const EVICT_AFTER_MS = 10 * 60_000;
 
 // 5-minute statistics are compiled shortly after each period ends; raw history covers the rest.
 const RAW_TAIL_S = 20 * 60;
+
+// Which recorder statistic stands in for raw history, by state_class. Sensors without a
+// state_class have no statistics, so their charts load every state change in the window.
+const STATISTIC_TYPE: Record<string, StatisticType> = {
+  measurement: 'mean', // the 5-minute mean
+  total: 'state', // the value at the end of each 5 minutes
+  total_increasing: 'state',
+};
+type StatisticType = 'mean' | 'state';
+
+// A raw history this long takes the better part of a second to fetch and parse on a kiosk tablet
+// (measured ~20 ms per 1000 rows); past it, the Issues list suggests a state_class or a shorter
+// window.
+const RAW_ROWS_WARNING = 20_000;
 
 const cache = new Map<string, Series>();
 
@@ -120,20 +135,27 @@ async function fetchRaw(entityId: string, startS: number): Promise<HistoryPoint[
 }
 
 /**
- * 5-minute means from the recorder (288 rows per 24 h, precomputed by HA) plus raw history for
- * the minutes not compiled yet. Null when statistics aren't usable for this entity.
+ * 5-minute statistics from the recorder (288 rows per 24 h, precomputed by HA) plus raw history
+ * for the minutes not compiled yet. Null when statistics aren't usable for this entity.
  */
-async function fetchStatistics(entityId: string, startS: number): Promise<HistoryPoint[] | null> {
+async function fetchStatistics(
+  entityId: string,
+  startS: number,
+  type: StatisticType,
+): Promise<HistoryPoint[] | null> {
   const now = Date.now() / 1000;
   const [stats, meta, tail] = await Promise.all([
     haStore!.sendMessage<
-      Record<string, Array<{ start: number; end: number; mean: number | null }>>
+      Record<
+        string,
+        Array<{ start: number; end: number } & Partial<Record<StatisticType, number | null>>>
+      >
     >({
       type: 'recorder/statistics_during_period',
       start_time: new Date(startS * 1000).toISOString(),
       statistic_ids: [entityId],
       period: '5minute',
-      types: ['mean'],
+      types: [type],
     }),
     haStore!.sendMessage<Array<{ statistics_unit_of_measurement: string | null }>>({
       type: 'recorder/get_statistics_metadata',
@@ -149,12 +171,17 @@ async function fetchStatistics(entityId: string, startS: number): Promise<Histor
   const out: HistoryPoint[] = [];
   let statsEnd = 0;
   for (const r of rows) {
-    if (r.mean == null) continue;
-    out.push({ t: (r.start + r.end) / 2000, v: r.mean });
+    const v = r[type];
+    if (v == null) continue;
+    out.push({ t: (r.start + r.end) / 2000, v });
     statsEnd = r.end / 1000;
   }
   for (const p of tail) if (p.t >= statsEnd) out.push(p);
   return out;
+}
+
+function windowStart(series: Series, now: number): number {
+  return (Math.floor(now / series.duration) - series.buckets + 1) * series.duration;
 }
 
 async function load(series: Series) {
@@ -162,11 +189,17 @@ async function load(series: Series) {
   series.loading.value = true;
   try {
     const now = Date.now() / 1000;
-    const windowStart = (Math.floor(now / series.duration) - series.buckets + 1) * series.duration;
+    const start = windowStart(series, now);
     const stateClass = haStore!.states[series.entityId]?.attributes.state_class;
-    const points =
-      (stateClass === 'measurement' ? await fetchStatistics(series.entityId, windowStart) : null) ??
-      (await fetchRaw(series.entityId, windowStart));
+    const statisticType = typeof stateClass === 'string' ? STATISTIC_TYPE[stateClass] : undefined;
+    let points = statisticType
+      ? await fetchStatistics(series.entityId, start, statisticType)
+      : null;
+    if (!points) {
+      points = await fetchRaw(series.entityId, start);
+      if (stateClass == null && points.length > RAW_ROWS_WARNING)
+        warnRawRows(series, points.length);
+    }
     if (seq !== series.seq) return;
     reset(series, now);
     for (const p of points) addPoint(series, p.t, p.v);
@@ -176,6 +209,46 @@ async function load(series: Series) {
   } finally {
     if (seq === series.seq) series.loading.value = false;
   }
+}
+
+/**
+ * After a reconnect: fetch only the raw states since the newest point and add them, rather than
+ * the whole window again. Falls back to a full load if the gap reaches back past the window.
+ */
+async function catchUp(series: Series) {
+  if (series.lastT < windowStart(series, Date.now() / 1000)) return load(series);
+  const seq = ++series.seq;
+  const since = series.lastT;
+  series.loading.value = true;
+  try {
+    const points = await fetchRaw(series.entityId, since);
+    if (seq !== series.seq) return;
+    for (const p of points) if (p.t > since) addPoint(series, p.t, p.v);
+    publish(series);
+  } catch {
+    // Decorative; keep whatever was shown before.
+  } finally {
+    if (seq === series.seq) series.loading.value = false;
+  }
+}
+
+function warnRawRows(series: Series, rows: number) {
+  const hours = Math.round((series.duration * series.buckets) / 3600);
+  useIssuesStore().report(
+    'config',
+    `The chart for ${series.entityId} loads ${rows} state changes (${hours} h), which is slow ` +
+      'to load on a tablet. Sensors without a state_class have no statistics to chart from: give it ' +
+      '`state_class: measurement` in HA (customize), or shorten the chart `hours`.',
+    { level: 'warning', key: `chart-raw-rows:${series.entityId}` },
+  );
+}
+
+/** Stops a series and drops it from the cache. */
+function evict(series: Series) {
+  if (series.evictTimer) clearTimeout(series.evictTimer);
+  series.evictTimer = null;
+  series.stop();
+  if (cache.get(series.key) === series) cache.delete(series.key);
 }
 
 function createSeries(key: string, entityId: string, hours: number, buckets: number): Series {
@@ -200,13 +273,21 @@ function createSeries(key: string, entityId: string, hours: number, buckets: num
   // Detached from any component so the series outlives the chart that created it.
   const scope = effectScope(true);
   scope.run(() => {
-    // (Re)load once connected and entities are in (state_class decides statistics vs raw history).
-    // Charts can mount before that, and a reload after a reconnect fills the gap. Live updates
-    // wait until the history has landed.
+    // Load once connected and entities are in (state_class decides statistics vs raw history);
+    // charts can mount before that. After a reconnect, a series a chart is showing catches up on
+    // the gap, and one only kept in the cache (its charts unmounted) is dropped instead: a chart
+    // that mounts again loads it fresh. Live updates wait until the history has landed.
+    let loadedOnce = false;
     watch(
       () => haStore!.connected && haStore!.entitiesLoaded,
       (ready) => {
-        if (ready) void load(series);
+        if (!ready) return;
+        if (!loadedOnce) {
+          loadedOnce = true;
+          void load(series);
+        } else if (series.users === 0) evict(series);
+        else if (series.lastT > 0) void catchUp(series);
+        else void load(series);
       },
       { immediate: true },
     );
@@ -245,10 +326,7 @@ export function useSensorHistory(
 
   function release(series: Series | null) {
     if (!series || --series.users > 0) return;
-    series.evictTimer = setTimeout(() => {
-      series.stop();
-      cache.delete(series.key);
-    }, EVICT_AFTER_MS);
+    series.evictTimer = setTimeout(() => evict(series), EVICT_AFTER_MS);
   }
 
   watch(
