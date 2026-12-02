@@ -7,7 +7,7 @@ The dialog content is determined by the entity's domain:
 | Domain                    | Content                                                                                       |
 | ------------------------- | --------------------------------------------------------------------------------------------- |
 | `light`                   | Toggle, brightness slider, color temperature slider                                           |
-| `climate`                 | Current temp, HVAC mode buttons, setpoint controls, fan mode                                  |
+| `climate`                 | Current temp, HVAC mode buttons, setpoint or heat-to/cool-to range controls, fan mode         |
 | `number` / `input_number` | Large value display, slider, +/− buttons                                                      |
 | `weather`                 | Current conditions, attributes, tabbed forecast (Daily / Hourly / Twice Daily)                |
 | `media_player`            | Album art, track info, seekable progress, playback, volume, source and sound mode (see below) |

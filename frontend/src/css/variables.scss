@@ -34,6 +34,16 @@
   --climate-widget-background: rgb(39, 84, 98);
   --climate-heating-background: #{$deep-orange-9};
   --climate-cooling-background: #{$blue-9};
+  // The current hvac_action in the climate more-info view: --climate-{action}-color
+  --climate-action-color: #9e9e9e;
+  --climate-heating-color: #ff7043;
+  --climate-preheating-color: #ff7043;
+  --climate-cooling-color: #42a5f5;
+  --climate-defrosting-color: #42a5f5;
+  --climate-drying-color: #ffa726;
+  --climate-fan-color: #bdbdbd;
+  --climate-idle-color: #66bb6a;
+  --climate-off-color: #757575;
 
   // Severity levels: alert widgets, gauge segments and notifications
   --level-info: rgb(25, 118, 210);

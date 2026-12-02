@@ -129,6 +129,7 @@ body {
 | `--{type}-widget-background` | Background of each widget type, such as `--sensor-widget-background` or `--climate-widget-background` |
 | `--{type}-widget-background-on` | Background of a widget whose entity is on, for `sensor`, `switch`, `light` and `fan` |
 | `--climate-heating-background`, `--climate-cooling-background` | Climate widget while heating or cooling |
+| `--climate-{action}-color`, `--climate-action-color` | Color of the current `hvac_action` in the climate more-info view, such as `--climate-heating-color` or `--climate-idle-color`; `--climate-action-color` is used for actions without their own variable |
 | `--lock-widget-background-locked`, `--lock-widget-background-jammed` | Lock widget states |
 | `--level-info`, `--level-success`, `--level-warning`, `--level-error` | Severity colors of [alert](widgets/alert.md) widgets and [notifications](notifications.md) |
 | `--level-info-bright`, `--level-success-bright`, `--level-warning-bright`, `--level-error-bright` | Lighter shades of the severity colors, used by [gauge](widgets/gauge.md) rings |

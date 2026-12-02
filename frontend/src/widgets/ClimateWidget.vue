@@ -2,124 +2,89 @@
   <BaseWidget :widget="widget" :style="activeBackgroundStyle">
     <q-card-section class="widget-body q-pa-sm climate-widget" :class="`climate-widget--${layout}`">
       <div class="climate-widget__status">
-        <q-icon class="climate-widget__mode-icon" :name="hvacModeIcon" />
+        <q-icon class="climate-widget__mode-icon" :name="hvacModeIcon(mode)" />
         <div class="climate-widget__current">
-          <span class="climate-widget__temp">{{ currentTempDisplay }}</span>
-          <span class="climate-widget__unit">{{ tempUnit }}</span>
+          <span class="climate-widget__temp">{{
+            current != null ? Math.round(current) : '—'
+          }}</span>
+          <span class="climate-widget__unit">{{ unit }}</span>
         </div>
       </div>
 
       <!-- Compact: setpoint display only, no interactive controls -->
       <div v-if="layout === 'compact'" class="climate-widget__setpoint-compact">
-        {{ isRangeMode ? `${targetTempLowDisplay}–${targetTempHighDisplay}` : targetTempDisplay }}
+        <template v-if="isRangeMode">
+          {{ formatSetpoint(targetLow) }}°–{{ formatSetpoint(targetHigh) }}°
+        </template>
+        <template v-else>{{ formatSetpoint(target) }}°</template>
       </div>
 
       <!-- Non-compact: interactive controls -->
       <div v-else class="climate-widget__controls">
-        <div v-if="features.setpoint" class="climate-widget__setpoint">
-          <template v-if="isRangeMode">
-            <div class="climate-widget__setpoint-group">
-              <q-btn
-                flat
-                dense
-                round
-                icon="mdi-minus"
-                size="xs"
-                color="white"
-                @click.stop="adjustTempHigh(-tempStep)"
+        <div v-if="features.setpoint && hasTarget" class="climate-widget__setpoint">
+          <div
+            v-for="setpoint in setpoints"
+            :key="setpoint.key"
+            class="climate-widget__setpoint-group"
+          >
+            <q-btn
+              flat
+              dense
+              round
+              icon="mdi-minus"
+              size="xs"
+              color="white"
+              @click.stop="setpoint.adjust(-step)"
+            />
+            <span class="climate-widget__setpoint-val">
+              {{ formatSetpoint(setpoint.value) }}°<q-icon
+                v-if="setpoint.icon"
+                :name="setpoint.icon"
+                size="11px"
+                class="q-ml-xs"
               />
-              <span class="climate-widget__setpoint-val">
-                {{ targetTempHighDisplay }}<q-icon name="mdi-fire" size="11px" class="q-ml-xs" />
-              </span>
-              <q-btn
-                flat
-                dense
-                round
-                icon="mdi-plus"
-                size="xs"
-                color="white"
-                @click.stop="adjustTempHigh(tempStep)"
-              />
-            </div>
-            <div class="climate-widget__setpoint-group">
-              <q-btn
-                flat
-                dense
-                round
-                icon="mdi-minus"
-                size="xs"
-                color="white"
-                @click.stop="adjustTempLow(-tempStep)"
-              />
-              <span class="climate-widget__setpoint-val">
-                {{ targetTempLowDisplay
-                }}<q-icon name="mdi-snowflake" size="11px" class="q-ml-xs" />
-              </span>
-              <q-btn
-                flat
-                dense
-                round
-                icon="mdi-plus"
-                size="xs"
-                color="white"
-                @click.stop="adjustTempLow(tempStep)"
-              />
-            </div>
-          </template>
-          <template v-else>
-            <div class="climate-widget__setpoint-group">
-              <q-btn
-                flat
-                dense
-                round
-                icon="mdi-minus"
-                size="xs"
-                color="white"
-                @click.stop="adjustSetpoint(-tempStep)"
-              />
-              <span class="climate-widget__setpoint-val">{{ targetTempDisplay }}</span>
-              <q-btn
-                flat
-                dense
-                round
-                icon="mdi-plus"
-                size="xs"
-                color="white"
-                @click.stop="adjustSetpoint(tempStep)"
-              />
-            </div>
-          </template>
+            </span>
+            <q-btn
+              flat
+              dense
+              round
+              icon="mdi-plus"
+              size="xs"
+              color="white"
+              @click.stop="setpoint.adjust(step)"
+            />
+          </div>
         </div>
 
-        <div v-if="features.mode && hvacModes.length" class="climate-widget__modes">
+        <div v-if="features.mode && modes.length" class="climate-widget__modes">
           <q-btn
-            v-for="mode in hvacModes"
-            :key="mode"
+            v-for="m in modes"
+            :key="m"
             flat
             dense
             round
-            :icon="HVAC_MODE_ICONS[mode] ?? 'mdi-thermostat'"
-            :color="hvacMode === mode ? 'white' : 'grey-6'"
+            :icon="hvacModeIcon(m)"
+            :color="mode === m ? 'white' : 'grey-6'"
             size="sm"
-            @click.stop="setMode(mode)"
+            @click.stop="withUnlock(() => setHvacMode(m))"
           >
-            <q-tooltip>{{ mode }}</q-tooltip>
+            <q-tooltip>{{ climateLabel(m) }}</q-tooltip>
           </q-btn>
         </div>
 
         <div v-if="features.fan_mode && fanModes.length" class="climate-widget__fan">
           <q-btn
-            v-for="mode in fanModes"
-            :key="mode"
+            v-for="m in fanModes"
+            :key="m"
             flat
             dense
             round
-            :icon="FAN_MODE_ICONS[mode] ?? 'mdi-fan'"
-            :color="fanMode === mode ? 'white' : 'grey-6'"
+            :icon="fanModeIcon(m)"
+            :color="fanMode === m ? 'white' : 'grey-6'"
             size="sm"
-            @click.stop="setFanMode(mode)"
+            @click.stop="withUnlock(() => setFanMode(m))"
           >
-            <q-tooltip>{{ mode }}</q-tooltip>
+            <q-tooltip>{{ climateLabel(m) }}</q-tooltip>
           </q-btn>
         </div>
       </div>
@@ -149,7 +114,8 @@ import { computed } from 'vue';
 import BaseWidget from '../components/BaseWidget.vue';
 import { useWidget } from '../composables/useWidget';
 import { useRestriction } from '../composables/useRestriction';
-import { useHomeAssistantStore } from '../stores/home-assistant';
+import { useClimate } from '../composables/useClimate';
+import { climateLabel, fanModeIcon, hvacModeIcon } from '../utils/climate';
 import { getWidgetDefaults } from '../utils/widgetRegistry';
 import type { Widget } from '../types/widgets';
 
@@ -159,30 +125,31 @@ interface ClimateFeatures {
   fan_mode?: boolean;
 }
 
-const HVAC_MODE_ICONS: Record<string, string> = {
-  heat: 'mdi-fire',
-  cool: 'mdi-snowflake',
-  heat_cool: 'mdi-autorenew',
-  auto: 'mdi-thermostat-auto',
-  off: 'mdi-power',
-  fan_only: 'mdi-fan',
-  dry: 'mdi-water-off-outline',
-};
-
-const FAN_MODE_ICONS: Record<string, string> = {
-  auto: 'mdi-fan-auto',
-  on: 'mdi-fan',
-  low: 'mdi-fan-speed-1',
-  medium: 'mdi-fan-speed-2',
-  high: 'mdi-fan-speed-3',
-  off: 'mdi-fan-off',
-};
-
 const props = defineProps<{ widget: Widget }>();
 
-const haStore = useHomeAssistantStore();
-const { title, subtitle, entity, background, stateBadge } = useWidget(() => props.widget);
+const { title, subtitle, background, stateBadge } = useWidget(() => props.widget);
 const { withUnlock, isLocked } = useRestriction(() => props.widget);
+
+const {
+  mode,
+  action,
+  modes,
+  fanMode,
+  fanModes,
+  unit,
+  step,
+  current,
+  target,
+  targetLow,
+  targetHigh,
+  isRangeMode,
+  hasTarget,
+  formatSetpoint,
+  setHvacMode,
+  setFanMode,
+  adjustTarget,
+  adjustRange,
+} = useClimate(() => props.widget.entity);
 
 const layout = computed(() => {
   const defaults = getWidgetDefaults('climate');
@@ -202,106 +169,39 @@ const features = computed<Required<ClimateFeatures>>(() => {
   };
 });
 
-const hvacMode = computed(() => entity.value?.state ?? null);
-const hvacAction = computed(() => entity.value?.attributes.hvac_action as string | undefined);
-const hvacModes = computed(
-  () => (entity.value?.attributes.hvac_modes as string[] | undefined) ?? [],
+/** One +/− control for a single target; two in range mode: heat to (low), cool to (high). */
+const setpoints = computed(() =>
+  isRangeMode.value
+    ? [
+        {
+          key: 'low',
+          value: targetLow.value,
+          icon: 'mdi-fire',
+          adjust: (d: number) => withUnlock(() => adjustRange('low', d)),
+        },
+        {
+          key: 'high',
+          value: targetHigh.value,
+          icon: 'mdi-snowflake',
+          adjust: (d: number) => withUnlock(() => adjustRange('high', d)),
+        },
+      ]
+    : [
+        {
+          key: 'target',
+          value: target.value,
+          icon: null,
+          adjust: (d: number) => withUnlock(() => adjustTarget(d)),
+        },
+      ],
 );
-const fanMode = computed(() => entity.value?.attributes.fan_mode as string | undefined);
-const fanModes = computed(() => (entity.value?.attributes.fan_modes as string[] | undefined) ?? []);
-const tempUnit = computed(
-  () => (entity.value?.attributes.temperature_unit as string | undefined) ?? '°F',
-);
-const tempStep = computed(
-  () => (entity.value?.attributes.target_temp_step as number | undefined) ?? 1,
-);
-const isRangeMode = computed(() => hvacMode.value === 'heat_cool');
-
-const currentTemp = computed(
-  () => entity.value?.attributes.current_temperature as number | undefined,
-);
-const targetTemp = computed(() => entity.value?.attributes.temperature as number | undefined);
-const targetTempHigh = computed(
-  () => entity.value?.attributes.target_temp_high as number | undefined,
-);
-const targetTempLow = computed(
-  () => entity.value?.attributes.target_temp_low as number | undefined,
-);
-
-const currentTempDisplay = computed(() =>
-  currentTemp.value != null ? `${Math.round(currentTemp.value)}` : '—',
-);
-const targetTempDisplay = computed(() =>
-  targetTemp.value != null ? `${Math.round(targetTemp.value)}°` : '—°',
-);
-const targetTempHighDisplay = computed(() =>
-  targetTempHigh.value != null ? `${Math.round(targetTempHigh.value)}°` : '—°',
-);
-const targetTempLowDisplay = computed(() =>
-  targetTempLow.value != null ? `${Math.round(targetTempLow.value)}°` : '—°',
-);
-
-const hvacModeIcon = computed(() => HVAC_MODE_ICONS[hvacMode.value ?? ''] ?? 'mdi-thermostat');
 
 const activeBackgroundStyle = computed(() => {
   if (background.value) return { background: background.value };
-  const action = hvacAction.value;
-  if (action === 'heating') return { background: 'var(--climate-heating-background)' };
-  if (action === 'cooling') return { background: 'var(--climate-cooling-background)' };
+  if (action.value === 'heating') return { background: 'var(--climate-heating-background)' };
+  if (action.value === 'cooling') return { background: 'var(--climate-cooling-background)' };
   return { background: 'var(--climate-widget-background)' };
 });
-
-function setMode(mode: string) {
-  withUnlock(() => {
-    if (!props.widget.entity) return;
-    void haStore.callService('climate', 'set_hvac_mode', {
-      entity_id: props.widget.entity,
-      hvac_mode: mode,
-    });
-  });
-}
-
-function adjustSetpoint(delta: number) {
-  withUnlock(() => {
-    if (!props.widget.entity || targetTemp.value == null) return;
-    void haStore.callService('climate', 'set_temperature', {
-      entity_id: props.widget.entity,
-      temperature: targetTemp.value + delta,
-    });
-  });
-}
-
-function adjustTempHigh(delta: number) {
-  withUnlock(() => {
-    if (!props.widget.entity || targetTempHigh.value == null) return;
-    void haStore.callService('climate', 'set_temperature', {
-      entity_id: props.widget.entity,
-      target_temp_high: targetTempHigh.value + delta,
-      target_temp_low: targetTempLow.value,
-    });
-  });
-}
-
-function adjustTempLow(delta: number) {
-  withUnlock(() => {
-    if (!props.widget.entity || targetTempLow.value == null) return;
-    void haStore.callService('climate', 'set_temperature', {
-      entity_id: props.widget.entity,
-      target_temp_high: targetTempHigh.value,
-      target_temp_low: targetTempLow.value + delta,
-    });
-  });
-}
-
-function setFanMode(mode: string) {
-  withUnlock(() => {
-    if (!props.widget.entity) return;
-    void haStore.callService('climate', 'set_fan_mode', {
-      entity_id: props.widget.entity,
-      fan_mode: mode,
-    });
-  });
-}
 </script>
 
 <style lang="scss">
