@@ -107,11 +107,13 @@ function toggle() {
 }
 
 function adjustSpeed(delta: number) {
-  if (!props.widget.entity) return;
-  const next = Math.max(0, Math.min(100, percentage.value + delta));
-  void haStore.callService('fan', 'set_percentage', {
-    entity_id: props.widget.entity,
-    percentage: next,
+  withUnlock(() => {
+    if (!props.widget.entity) return;
+    const next = Math.max(0, Math.min(100, percentage.value + delta));
+    void haStore.callService('fan', 'set_percentage', {
+      entity_id: props.widget.entity,
+      percentage: next,
+    });
   });
 }
 

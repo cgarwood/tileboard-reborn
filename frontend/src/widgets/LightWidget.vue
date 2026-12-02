@@ -121,11 +121,13 @@ function toggle() {
 }
 
 function adjustBrightness(delta: number) {
-  if (!props.widget.entity) return;
-  const next = Math.max(1, Math.min(100, brightnessPercent.value + delta));
-  void haStore.callService('light', 'turn_on', {
-    entity_id: props.widget.entity,
-    brightness_pct: next,
+  withUnlock(() => {
+    if (!props.widget.entity) return;
+    const next = Math.max(1, Math.min(100, brightnessPercent.value + delta));
+    void haStore.callService('light', 'turn_on', {
+      entity_id: props.widget.entity,
+      brightness_pct: next,
+    });
   });
 }
 
