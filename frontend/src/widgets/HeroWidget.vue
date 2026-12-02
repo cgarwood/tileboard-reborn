@@ -63,7 +63,11 @@ import { evaluateVisibility } from '../composables/useVisibility';
 import { useMinuteClock } from '../composables/useMinuteClock';
 import { useHomeAssistantStore } from '../stores/home-assistant';
 import { useMoreInfoStore } from '../stores/more-info';
-import { resolveWidgetProp, type PropResolveContext } from '../utils/resolveWidgetProp';
+import {
+  makeResolveCtx,
+  resolveWidgetProp,
+  type PropResolveContext,
+} from '../utils/resolveWidgetProp';
 import { levelOrColor } from '../utils/levels';
 import { formatWeatherState, getWeatherIcon } from '../utils/weatherIcons';
 import type { ActionConfig } from '../types/actions';
@@ -100,17 +104,9 @@ const { backgroundStyle, resolveCtx } = useWidget(() => props.widget);
 const { withUnlock } = useRestriction(() => props.widget);
 const { executeActions } = useActionExecutor();
 
-const NULL_ENTITY = { state: null, attributes: {} };
-
 /** Template context for an entity other than the widget's own (a chip's, the side's). */
 function ctxFor(entityId: string | undefined): PropResolveContext {
-  const entity = entityId ? haStore.states[entityId] : undefined;
-  return {
-    state: entity?.state ?? null,
-    attributes: entity?.attributes ?? {},
-    entity: (id) => haStore.states[id] ?? NULL_ENTITY,
-    states: haStore.states,
-  };
+  return makeResolveCtx(haStore.states, entityId ? haStore.states[entityId] : undefined);
 }
 
 // ── Text ──────────────────────────────────────────────────────────────────────────────────────

@@ -38,8 +38,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useHomeAssistantStore } from '../../stores/home-assistant';
-import { resolveWidgetProp } from '../../utils/resolveWidgetProp';
-import type { PropResolveContext } from '../../utils/resolveWidgetProp';
+import { makeResolveCtx, resolveWidgetProp } from '../../utils/resolveWidgetProp';
 import type { Widget } from '../../types/widgets';
 import type { MoreInfoConfig } from '../../types/more-info';
 import MoreInfoSensor from './MoreInfoSensor.vue';
@@ -89,13 +88,7 @@ const seekStep = computed(() => {
   return typeof step === 'number' ? step : undefined;
 });
 
-const NULL_ENTITY = { state: null as unknown as string, attributes: {} };
-const resolveCtx = computed<PropResolveContext>(() => ({
-  state: entity.value?.state ?? null,
-  attributes: entity.value?.attributes ?? {},
-  entity: (id) => haStore.states[id] ?? NULL_ENTITY,
-  states: haStore.states,
-}));
+const resolveCtx = computed(() => makeResolveCtx(haStore.states, entity.value));
 
 const dialogTitle = computed(() => {
   const override = moreInfoConfig.value.title;

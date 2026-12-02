@@ -9,6 +9,25 @@ export interface PropResolveContext {
   states: HassEntities;
 }
 
+/** What `entity(id)` gives for an entity that doesn't exist, so templates can read `.state` safely. */
+const NULL_ENTITY = { state: null, attributes: {} };
+
+/**
+ * A template context: `state` and `attributes` from `entity` (null and `{}` without one), and
+ * `entity(id)`/`states` looking up the rest. Pass `haStore.states` so templates track it.
+ */
+export function makeResolveCtx(
+  states: HassEntities,
+  entity?: { state?: string | null; attributes?: Record<string, unknown> } | null,
+): PropResolveContext {
+  return {
+    state: entity?.state ?? null,
+    attributes: entity?.attributes ?? {},
+    entity: (id) => states[id] ?? NULL_ENTITY,
+    states,
+  };
+}
+
 type TemplateFn = (
   state: PropResolveContext['state'],
   attributes: PropResolveContext['attributes'],

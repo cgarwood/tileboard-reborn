@@ -30,9 +30,8 @@ import SensorWidgetChart from '../components/widgets/SensorWidgetChart.vue';
 import { useWidget } from '../composables/useWidget';
 import { useWidgetSize } from '../composables/useWidgetSize';
 import { useHomeAssistantStore } from '../stores/home-assistant';
-import { resolveWidgetProp } from '../utils/resolveWidgetProp';
+import { makeResolveCtx, resolveWidgetProp } from '../utils/resolveWidgetProp';
 import { roundToDecimals } from '../utils/stateDisplay';
-import type { PropResolveContext } from '../utils/resolveWidgetProp';
 import type { Widget } from '../types/widgets';
 
 interface SensorChartConfig {
@@ -78,17 +77,9 @@ const chartConfig = computed((): SensorChartConfig | null => {
   };
 });
 
-const NULL_ENTITY = { state: null as unknown as string, attributes: {} };
-
-const resolveCtx = computed<PropResolveContext>(() => {
+const resolveCtx = computed(() => {
   const entityId = props.widget.entity;
-  const entity = entityId ? (haStore.states[entityId] ?? null) : null;
-  return {
-    state: entity?.state ?? null,
-    attributes: entity?.attributes ?? {},
-    entity: (id) => haStore.states[id] ?? NULL_ENTITY,
-    states: haStore.states,
-  };
+  return makeResolveCtx(haStore.states, entityId ? haStore.states[entityId] : null);
 });
 
 const chartColor = computed(() => {

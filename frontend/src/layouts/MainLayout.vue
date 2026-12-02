@@ -206,7 +206,7 @@ import { useScreensaverStore } from '../stores/screensaver';
 import { useWeatherAlertsStore } from '../stores/weather-alerts';
 import { describeError, useIssuesStore } from '../stores/issues';
 import { useNotificationsStore } from '../stores/notifications';
-import { resolveWidgetProp } from '../utils/resolveWidgetProp';
+import { makeResolveCtx, resolveWidgetProp } from '../utils/resolveWidgetProp';
 import { cssUrl } from '../utils/cssUrl';
 import { evaluateVisibility } from '../composables/useVisibility';
 import { useLayout } from '../composables/useLayout';
@@ -215,7 +215,6 @@ import FullyKioskBattery from '../components/FullyKioskBattery.vue';
 import FullyKioskVolume from '../components/FullyKioskVolume.vue';
 import type { Config, VolumeStream } from '@/types/config';
 import type { WeatherAlert } from '../types/weather-alerts';
-import type { PropResolveContext } from '../utils/resolveWidgetProp';
 
 // Only loaded when opened from the menu.
 const DeviceInfoDialog = defineAsyncComponent(
@@ -297,14 +296,7 @@ const showIssuesBadge = computed(
 
 const showBottomNav = computed(() => navPages.value.length > 0 && navPosition.value === 'bottom');
 
-const NULL_ENTITY = { state: null as unknown as string, attributes: {} };
-
-const pageResolveCtx = computed<PropResolveContext>(() => ({
-  state: null,
-  attributes: {},
-  entity: (id) => haStore.states[id] ?? NULL_ENTITY,
-  states: haStore.states,
-}));
+const pageResolveCtx = computed(() => makeResolveCtx(haStore.states));
 
 function resolvePageProp(value: string | Record<string, string> | undefined) {
   return value ? resolveWidgetProp(value, pageResolveCtx.value) || undefined : undefined;

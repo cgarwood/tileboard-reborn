@@ -1,9 +1,8 @@
 import { computed, inject, provide } from 'vue';
 import type { InjectionKey } from 'vue';
 import { useHomeAssistantStore } from '../stores/home-assistant';
-import { resolveWidgetProp } from '../utils/resolveWidgetProp';
+import { makeResolveCtx, resolveWidgetProp } from '../utils/resolveWidgetProp';
 import { formatEntityState } from '../utils/stateDisplay';
-import type { PropResolveContext } from '../utils/resolveWidgetProp';
 import type { Widget } from '../types/widgets';
 
 type WidgetContext = ReturnType<typeof createWidgetContext>;
@@ -36,14 +35,7 @@ function createWidgetContext(widget: () => Widget) {
   /** The state worded for display (binary sensors by device class); see formatEntityState. */
   const stateDisplay = computed(() => formatEntityState(entity.value));
 
-  const NULL_ENTITY = { state: null as unknown as string, attributes: {} };
-
-  const resolveCtx = computed<PropResolveContext>(() => ({
-    state: state.value,
-    attributes: entity.value?.attributes ?? {},
-    entity: (id) => haStore.states[id] ?? NULL_ENTITY,
-    states: haStore.states,
-  }));
+  const resolveCtx = computed(() => makeResolveCtx(haStore.states, entity.value));
 
   const title = computed(() => {
     const raw = widget().title;

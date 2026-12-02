@@ -2,12 +2,10 @@ import { computed } from 'vue';
 import type { ComputedRef } from 'vue';
 import { useHomeAssistantStore } from '../stores/home-assistant';
 import { escapeHtml } from '../utils/escapeHtml';
-import { resolveWidgetProp } from '../utils/resolveWidgetProp';
-import type { PropResolveContext } from '../utils/resolveWidgetProp';
+import { makeResolveCtx, resolveWidgetProp } from '../utils/resolveWidgetProp';
 import { evaluateVisibility } from './useVisibility';
 import type { CustomSlideConfig } from '../types/screensaver';
 
-const NULL_ENTITY = { state: null, attributes: {} };
 const UNAVAILABLE = new Set(['unavailable', 'unknown']);
 
 export interface CustomSlideContent {
@@ -36,12 +34,7 @@ export function useCustomSlide(
     const entity = config.entity ? haStore.states[config.entity] : undefined;
     if (config.entity && (!entity || UNAVAILABLE.has(entity.state))) return null;
 
-    const ctx: PropResolveContext = {
-      state: entity?.state ?? null,
-      attributes: entity?.attributes ?? {},
-      entity: (id) => haStore.states[id] ?? NULL_ENTITY,
-      states: haStore.states,
-    };
+    const ctx = makeResolveCtx(haStore.states, entity);
     const resolve = (value: unknown) => resolveWidgetProp(value, ctx)?.trim() || undefined;
 
     if (config.html !== undefined) {

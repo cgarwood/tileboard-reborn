@@ -59,17 +59,14 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useHomeAssistantStore } from '../../stores/home-assistant';
 import { useRestriction } from '../../composables/useRestriction';
-import { resolveWidgetProp } from '../../utils/resolveWidgetProp';
+import { makeResolveCtx, resolveWidgetProp } from '../../utils/resolveWidgetProp';
 import { formatEntityState } from '../../utils/stateDisplay';
 import type { ListItemConfig, ColorPreset } from '../../types/list-widget';
 import type { Widget } from '../../types/widgets';
-import type { PropResolveContext } from '../../utils/resolveWidgetProp';
 
 const props = defineProps<{ item: ListItemConfig }>();
 
 const haStore = useHomeAssistantStore();
-
-const NULL_ENTITY = { state: null as unknown as string, attributes: {} };
 
 const { withUnlock, isLocked } = useRestriction((() => ({
   restriction: props.item.restriction,
@@ -100,14 +97,12 @@ onUnmounted(() => {
   if (refreshTimer !== null) clearInterval(refreshTimer);
 });
 
-const resolveCtx = computed<PropResolveContext>(() => {
+const resolveCtx = computed(() => {
   void refreshTick.value;
-  return {
+  return makeResolveCtx(haStore.states, {
     state: entityState.value,
     attributes: entityAttrs.value,
-    entity: (id) => haStore.states[id] ?? NULL_ENTITY,
-    states: haStore.states,
-  };
+  });
 });
 
 // Domain classification

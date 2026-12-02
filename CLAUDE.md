@@ -65,7 +65,7 @@ const { title, subtitle, state, backgroundStyle, ... } = useWidget(() => props.w
 
 Templates run through `new Function` with `(state, attributes, entity, states)` in scope. Each template is compiled once and cached by its source (`useVisibility` conditions work the same way), so never call `new Function` per evaluation. Expressions that mention `Date` also read the shared `useMinuteClock()` ref, so they re-evaluate every minute. Use that clock for any other once-a-minute time dependency instead of adding a per-component timer.
 
-`useWidget` provides `resolveCtx`. Outside `useWidget`, build the context from `haStore.states`.
+`useWidget` provides `resolveCtx`. Outside `useWidget`, build one with `makeResolveCtx(haStore.states, entity?)` from the same file.
 
 ## Home Assistant Store
 

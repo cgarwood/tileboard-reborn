@@ -17,8 +17,7 @@ import { computed, watchEffect } from 'vue';
 import { useHomeAssistantStore } from '../../stores/home-assistant';
 import { useIssuesStore } from '../../stores/issues';
 import { evaluateVisibility } from '../../composables/useVisibility';
-import { resolveWidgetProp } from '../../utils/resolveWidgetProp';
-import type { PropResolveContext } from '../../utils/resolveWidgetProp';
+import { makeResolveCtx, resolveWidgetProp } from '../../utils/resolveWidgetProp';
 import { getEntityIcon } from '../../utils/haIcons';
 import { formatEntityState, roundToDecimals } from '../../utils/stateDisplay';
 import type { ChipsOverlayConfig, OverlayChipConfig, OverlayMode } from '../../types/screensaver';
@@ -28,7 +27,6 @@ const props = defineProps<{ config: ChipsOverlayConfig; mode: OverlayMode }>();
 
 const haStore = useHomeAssistantStore();
 const issues = useIssuesStore();
-const NULL_ENTITY = { state: null, attributes: {} };
 
 const chipConfigs = computed<OverlayChipConfig[]>(() =>
   (props.config.entities ?? []).map((c) => (typeof c === 'string' ? { entity: c } : c)),
@@ -65,12 +63,7 @@ const chips = computed<Chip[]>(() => {
     const entity = config?.entity ? haStore.states[config.entity] : undefined;
     if (!entity) return;
     if (!evaluateVisibility(config.visibility, haStore.states)) return;
-    const ctx: PropResolveContext = {
-      state: entity.state,
-      attributes: entity.attributes,
-      entity: (id) => haStore.states[id] ?? NULL_ENTITY,
-      states: haStore.states,
-    };
+    const ctx = makeResolveCtx(haStore.states, entity);
     const resolve = (value: unknown) => resolveWidgetProp(value, ctx)?.trim() || undefined;
 
     const attrIcon = entity.attributes.icon;

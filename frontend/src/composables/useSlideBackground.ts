@@ -1,11 +1,9 @@
 import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useHomeAssistantStore } from '../stores/home-assistant';
-import { resolveWidgetProp } from '../utils/resolveWidgetProp';
+import { makeResolveCtx, resolveWidgetProp } from '../utils/resolveWidgetProp';
 import type { SlideBackground } from '../types/screensaver';
 import { cssUrl } from '../utils/cssUrl';
-
-const NULL_ENTITY = { state: null as unknown as string, attributes: {} };
 
 // Weather conditions with their own image in public/backgrounds/weather/. Add a condition here
 // when its {condition}.jpg is added, so missing ones don't cost a 404 each.
@@ -60,12 +58,7 @@ export function useSlideBackground(
     if (value === false) return [];
     const id = entityId();
     const entity = id ? haStore.states[id] : undefined;
-    const resolved = resolveWidgetProp(value, {
-      state: entity?.state ?? null,
-      attributes: entity?.attributes ?? {},
-      entity: (other) => haStore.states[other] ?? NULL_ENTITY,
-      states: haStore.states,
-    })?.trim();
+    const resolved = resolveWidgetProp(value, makeResolveCtx(haStore.states, entity))?.trim();
     return [...(resolved ? [resolved] : []), ...builtIns(entity?.state)];
   });
 
