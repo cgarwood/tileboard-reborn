@@ -3,10 +3,10 @@
     <div class="slide-header">Current Conditions</div>
     <div class="current-body">
       <div class="current-main">
-        <q-icon :name="weatherIcon" class="current-icon" />
+        <q-icon :name="icon" class="current-icon" />
         <div class="current-info">
           <div class="current-temp">
-            {{ tempValue }}<span class="current-unit">{{ tempUnit }}</span>
+            {{ temperatureDisplay }}<span class="current-unit">{{ unit }}</span>
           </div>
           <div class="current-condition">{{ condition }}</div>
           <div v-if="todayHigh != null || todayLow != null" class="current-hl">
@@ -17,30 +17,10 @@
       </div>
 
       <div class="current-attrs">
-        <div v-if="humidity != null" class="current-attr">
-          <span class="current-attr__label">Humidity</span>
-          <q-icon name="mdi-water-percent" size="1.4rem" />
-          <span>{{ humidity }}%</span>
-        </div>
-        <div v-if="windSpeed != null" class="current-attr">
-          <span class="current-attr__label">Wind</span>
-          <q-icon name="mdi-weather-windy" size="1.4rem" />
-          <span>{{ windSpeed }} {{ windSpeedUnit }}</span>
-        </div>
-        <div v-if="dewPoint != null" class="current-attr">
-          <span class="current-attr__label">Dew Point</span>
-          <q-icon name="mdi-thermometer-water" size="1.4rem" />
-          <span>{{ Math.round(dewPoint) }}°</span>
-        </div>
-        <div v-if="visibility != null" class="current-attr">
-          <span class="current-attr__label">Visibility</span>
-          <q-icon name="mdi-eye-outline" size="1.4rem" />
-          <span>{{ visibility }} {{ visibilityUnit }}</span>
-        </div>
-        <div v-if="pressure != null" class="current-attr">
-          <span class="current-attr__label">Pressure</span>
-          <q-icon name="mdi-gauge" size="1.4rem" />
-          <span>{{ Math.round(pressure) }} {{ pressureUnit }}</span>
+        <div v-for="detail in details" :key="detail.key" class="current-attr">
+          <span class="current-attr__label">{{ detail.label }}</span>
+          <q-icon :name="detail.icon" size="1.4rem" />
+          <span>{{ detail.value }}</span>
         </div>
       </div>
     </div>
@@ -48,68 +28,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useHomeAssistantStore } from '../../stores/home-assistant';
-import { useWeatherForecast } from '../../composables/useWeatherForecast';
-import { WeatherEntityFeature } from '../../types/weather';
-import type { ForecastType } from '../../types/weather';
-import { getWeatherIcon, formatWeatherState } from '../../utils/weatherIcons';
+import { useWeatherEntity } from '../../composables/useWeatherEntity';
 
 const props = defineProps<{
   entityId: string;
 }>();
 
-const haStore = useHomeAssistantStore();
-const entity = computed(() => haStore.states[props.entityId] ?? null);
-const attrs = computed(() => entity.value?.attributes ?? {});
-
-const supportedFeatures = computed(() => entity.value?.attributes.supported_features ?? 0);
-
-const dailyForecastType = computed<ForecastType | null>(() => {
-  if (supportedFeatures.value & WeatherEntityFeature.FORECAST_DAILY) return 'daily';
-  if (supportedFeatures.value & WeatherEntityFeature.FORECAST_TWICE_DAILY) return 'twice_daily';
-  return null;
-});
-
-const { forecasts: dailyForecasts } = useWeatherForecast(
-  () => props.entityId,
-  () => dailyForecastType.value,
-);
-
-const todayHigh = computed<number | null>(() => {
-  if (!dailyForecasts.value?.length) return null;
-  if (dailyForecastType.value === 'twice_daily') {
-    return dailyForecasts.value.find((f) => f.is_daytime !== false)?.temperature ?? null;
-  }
-  return dailyForecasts.value[0]?.temperature ?? null;
-});
-
-const todayLow = computed<number | null>(() => {
-  if (!dailyForecasts.value?.length) return null;
-  if (dailyForecastType.value === 'twice_daily') {
-    return dailyForecasts.value.find((f) => f.is_daytime === false)?.temperature ?? null;
-  }
-  return dailyForecasts.value[0]?.templow ?? null;
-});
-
-const tempValue = computed(() => {
-  const t = attrs.value.temperature as number | undefined;
-  return t != null ? Math.round(t).toString() : '—';
-});
-
-const tempUnit = computed(() => (attrs.value.temperature_unit as string | undefined) ?? '°F');
-
-const condition = computed(() => formatWeatherState(entity.value?.state ?? ''));
-
-const weatherIcon = computed(() => getWeatherIcon(entity.value?.state ?? ''));
-const humidity = computed(() => (attrs.value.humidity as number | null) ?? null);
-const windSpeed = computed(() => (attrs.value.wind_speed as number | null) ?? null);
-const windSpeedUnit = computed(() => (attrs.value.wind_speed_unit as string | undefined) ?? '');
-const dewPoint = computed(() => (attrs.value.dew_point as number | null) ?? null);
-const visibility = computed(() => (attrs.value.visibility as number | null) ?? null);
-const visibilityUnit = computed(() => (attrs.value.visibility_unit as string | undefined) ?? '');
-const pressure = computed(() => (attrs.value.pressure as number | null) ?? null);
-const pressureUnit = computed(() => (attrs.value.pressure_unit as string | undefined) ?? '');
+const { temperatureDisplay, unit, condition, icon, details, todayHigh, todayLow } =
+  useWeatherEntity(() => props.entityId, { daily: true });
 </script>
 
 <style lang="scss" scoped>

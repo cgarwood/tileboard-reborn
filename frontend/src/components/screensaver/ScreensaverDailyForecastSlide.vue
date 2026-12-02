@@ -25,6 +25,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { getWeatherIcon } from '../../utils/weatherIcons';
+import { forecastDays } from '../../utils/weather';
 import type { ForecastType, WeatherForecast } from '../../types/weather';
 import { localDateStr, weekdayFormat } from '../../utils/formatters';
 import { useMinuteClock } from '../../composables/useMinuteClock';
@@ -47,59 +48,11 @@ const upcoming = computed(() =>
   props.forecasts.filter((f) => localDateStr(new Date(f.datetime)) >= today.value),
 );
 
-const days = computed(() => {
-  if (props.forecastType === 'twice_daily') {
-    const groups = new Map<
-      string,
-      {
-        datetime: string;
-        high: number | null;
-        low: number | null;
-        condition: string;
-        precipProb: number | null;
-      }
-    >();
-
-    for (const f of upcoming.value) {
-      const date = localDateStr(new Date(f.datetime));
-      if (!groups.has(date)) {
-        groups.set(date, {
-          datetime: f.datetime,
-          high: null,
-          low: null,
-          condition: '',
-          precipProb: null,
-        });
-      }
-      const g = groups.get(date)!;
-      if (f.is_daytime !== false) {
-        g.condition = f.condition;
-        g.high = f.temperature != null ? Math.round(f.temperature) : null;
-        g.precipProb = f.precipitation_probability ?? null;
-      } else {
-        g.low = f.temperature != null ? Math.round(f.temperature) : null;
-      }
-    }
-
-    return Array.from(groups.values())
-      .slice(0, 7)
-      .map((g) => ({
-        name: formatDay(g.datetime),
-        icon: getWeatherIcon(g.condition),
-        high: g.high,
-        low: g.low,
-        precipProb: g.precipProb,
-      }));
-  }
-
-  return upcoming.value.slice(0, 7).map((f) => ({
-    name: formatDay(f.datetime),
-    icon: getWeatherIcon(f.condition),
-    high: f.temperature != null ? Math.round(f.temperature) : null,
-    low: f.templow != null ? Math.round(f.templow) : null,
-    precipProb: f.precipitation_probability ?? null,
-  }));
-});
+const days = computed(() =>
+  forecastDays(upcoming.value, props.forecastType)
+    .slice(0, 7)
+    .map((d) => ({ ...d, name: formatDay(d.datetime), icon: getWeatherIcon(d.condition) })),
+);
 </script>
 
 <style lang="scss" scoped>

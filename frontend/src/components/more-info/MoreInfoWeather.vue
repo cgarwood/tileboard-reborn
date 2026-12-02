@@ -2,12 +2,12 @@
   <div class="more-info-weather">
     <div class="more-info-weather__current">
       <div class="more-info-weather__hero">
-        <q-icon :name="weatherIcon" class="more-info-weather__hero-icon" />
+        <q-icon :name="icon" class="more-info-weather__hero-icon" />
         <div class="more-info-weather__hero-text">
           <div class="more-info-weather__temp">
-            {{ tempDisplay }}<span class="more-info-weather__temp-unit">°{{ tempUnit }}</span>
+            {{ temperatureDisplay }}<span class="more-info-weather__temp-unit">{{ unit }}</span>
           </div>
-          <div class="more-info-weather__condition">{{ conditionLabel }}</div>
+          <div class="more-info-weather__condition">{{ condition }}</div>
           <div v-if="todayHigh != null || todayLow != null" class="more-info-weather__hl">
             <span v-if="todayHigh != null">H: {{ Math.round(todayHigh) }}°</span>
             <span v-if="todayLow != null">L: {{ Math.round(todayLow) }}°</span>
@@ -16,30 +16,10 @@
       </div>
 
       <div class="more-info-weather__attrs">
-        <div v-if="humidity != null" class="more-info-weather__attr">
-          <q-icon name="mdi-water-percent" size="1rem" />
-          <span class="more-info-weather__attr-label">Humidity</span>
-          <span>{{ humidity }}%</span>
-        </div>
-        <div v-if="windSpeed != null" class="more-info-weather__attr">
-          <q-icon name="mdi-weather-windy" size="1rem" />
-          <span class="more-info-weather__attr-label">Wind</span>
-          <span>{{ windSpeed }} {{ windSpeedUnit }}</span>
-        </div>
-        <div v-if="dewPoint != null" class="more-info-weather__attr">
-          <q-icon name="mdi-thermometer-water" size="1rem" />
-          <span class="more-info-weather__attr-label">Dew Point</span>
-          <span>{{ Math.round(dewPoint) }}°</span>
-        </div>
-        <div v-if="visibility != null" class="more-info-weather__attr">
-          <q-icon name="mdi-eye-outline" size="1rem" />
-          <span class="more-info-weather__attr-label">Visibility</span>
-          <span>{{ visibility }} {{ visibilityUnit }}</span>
-        </div>
-        <div v-if="pressure != null" class="more-info-weather__attr">
-          <q-icon name="mdi-gauge" size="1rem" />
-          <span class="more-info-weather__attr-label">Pressure</span>
-          <span>{{ Math.round(pressure) }} {{ pressureUnit }}</span>
+        <div v-for="detail in details" :key="detail.key" class="more-info-weather__attr">
+          <q-icon :name="detail.icon" size="1rem" />
+          <span class="more-info-weather__attr-label">{{ detail.label }}</span>
+          <span>{{ detail.value }}</span>
         </div>
       </div>
     </div>
@@ -100,73 +80,28 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useHomeAssistantStore } from '../../stores/home-assistant';
-import { useWeatherForecast } from '../../composables/useWeatherForecast';
-import { getWeatherIcon, formatWeatherState } from '../../utils/weatherIcons';
-import { WeatherEntityFeature } from '../../types/weather';
-import type { ForecastType } from '../../types/weather';
+import { useWeatherEntity } from '../../composables/useWeatherEntity';
+import { getWeatherIcon } from '../../utils/weatherIcons';
+import { forecastDays } from '../../utils/weather';
 import { hourFormat, weekdayFormat } from '../../utils/formatters';
 
 const props = defineProps<{ entityId: string }>();
 
-const haStore = useHomeAssistantStore();
-const entity = computed(() => haStore.states[props.entityId] ?? null);
-const attrs = computed(() => entity.value?.attributes ?? {});
-
-// Current conditions
-const tempDisplay = computed(() => {
-  const t = attrs.value.temperature as number | undefined;
-  return t != null ? Math.round(t).toString() : '—';
-});
-const tempUnit = computed(() =>
-  ((attrs.value.temperature_unit as string | undefined) ?? '°F').replace('°', ''),
-);
-const conditionLabel = computed(() => formatWeatherState(entity.value?.state ?? ''));
-const weatherIcon = computed(() => getWeatherIcon(entity.value?.state ?? ''));
-const humidity = computed(() => (attrs.value.humidity as number | null) ?? null);
-const windSpeed = computed(() => (attrs.value.wind_speed as number | null) ?? null);
-const windSpeedUnit = computed(() => (attrs.value.wind_speed_unit as string | undefined) ?? '');
-const dewPoint = computed(() => (attrs.value.dew_point as number | null) ?? null);
-const visibility = computed(() => (attrs.value.visibility as number | null) ?? null);
-const visibilityUnit = computed(() => (attrs.value.visibility_unit as string | undefined) ?? '');
-const pressure = computed(() => (attrs.value.pressure as number | null) ?? null);
-const pressureUnit = computed(() => (attrs.value.pressure_unit as string | undefined) ?? '');
-
-// Forecast type detection
-const supportedFeatures = computed(() => attrs.value.supported_features ?? 0);
-const supportsHourly = computed(
-  () => !!(supportedFeatures.value & WeatherEntityFeature.FORECAST_HOURLY),
-);
-const dailyForecastType = computed<ForecastType | null>(() => {
-  if (supportedFeatures.value & WeatherEntityFeature.FORECAST_DAILY) return 'daily';
-  if (supportedFeatures.value & WeatherEntityFeature.FORECAST_TWICE_DAILY) return 'twice_daily';
-  return null;
-});
+const {
+  temperatureDisplay,
+  unit,
+  condition,
+  icon,
+  details,
+  supportsHourly,
+  dailyForecastType,
+  dailyForecasts,
+  hourlyForecasts,
+  todayHigh,
+  todayLow,
+} = useWeatherEntity(() => props.entityId, { daily: true, hourly: true });
 
 const hasForecastTabs = computed(() => dailyForecastType.value !== null || supportsHourly.value);
-
-const { forecasts: dailyForecasts } = useWeatherForecast(
-  () => props.entityId,
-  () => dailyForecastType.value,
-);
-const { forecasts: hourlyForecasts } = useWeatherForecast(
-  () => (supportsHourly.value ? props.entityId : undefined),
-  () => 'hourly',
-);
-
-// Today high/low from first daily entry
-const todayHigh = computed<number | null>(() => {
-  if (!dailyForecasts.value?.length) return null;
-  if (dailyForecastType.value === 'twice_daily')
-    return dailyForecasts.value.find((f) => f.is_daytime !== false)?.temperature ?? null;
-  return dailyForecasts.value[0]?.temperature ?? null;
-});
-const todayLow = computed<number | null>(() => {
-  if (!dailyForecasts.value?.length) return null;
-  if (dailyForecastType.value === 'twice_daily')
-    return dailyForecasts.value.find((f) => f.is_daytime === false)?.temperature ?? null;
-  return dailyForecasts.value[0]?.templow ?? null;
-});
 
 // Daily forecast cards
 function formatDay(datetime: string, index: number) {
@@ -176,56 +111,11 @@ function formatDay(datetime: string, index: number) {
 
 const dailyDays = computed(() => {
   const forecasts = dailyForecasts.value;
-  if (!forecasts?.length) return [];
-
-  if (dailyForecastType.value === 'twice_daily') {
-    const groups = new Map<
-      string,
-      {
-        datetime: string;
-        high: number | null;
-        low: number | null;
-        condition: string;
-        precipProb: number | null;
-      }
-    >();
-    for (const f of forecasts) {
-      const date = f.datetime.slice(0, 10);
-      if (!groups.has(date))
-        groups.set(date, {
-          datetime: f.datetime,
-          high: null,
-          low: null,
-          condition: '',
-          precipProb: null,
-        });
-      const g = groups.get(date)!;
-      if (f.is_daytime !== false) {
-        g.condition = f.condition;
-        g.high = f.temperature != null ? Math.round(f.temperature) : null;
-        g.precipProb = f.precipitation_probability ?? null;
-      } else {
-        g.low = f.temperature != null ? Math.round(f.temperature) : null;
-      }
-    }
-    return Array.from(groups.values())
-      .slice(0, 7)
-      .map((g, i) => ({
-        name: formatDay(g.datetime, i),
-        icon: getWeatherIcon(g.condition),
-        high: g.high,
-        low: g.low,
-        precipProb: g.precipProb,
-      }));
-  }
-
-  return forecasts.slice(0, 7).map((f, i) => ({
-    name: formatDay(f.datetime, i),
-    icon: getWeatherIcon(f.condition),
-    high: f.temperature != null ? Math.round(f.temperature) : null,
-    low: f.templow != null ? Math.round(f.templow) : null,
-    precipProb: f.precipitation_probability ?? null,
-  }));
+  const type = dailyForecastType.value;
+  if (!forecasts?.length || !type) return [];
+  return forecastDays(forecasts, type)
+    .slice(0, 7)
+    .map((d, i) => ({ ...d, name: formatDay(d.datetime, i), icon: getWeatherIcon(d.condition) }));
 });
 
 // Hourly forecast cards

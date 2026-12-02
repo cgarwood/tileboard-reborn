@@ -5,10 +5,10 @@
     :class="{ 'screensaver-weather--clickable': (context?.weatherSlideCount.value ?? 0) > 0 }"
     @click.stop="context?.goToNearestWeatherSlide()"
   >
-    <q-icon :name="weatherIcon" class="screensaver-weather__icon" />
+    <q-icon :name="icon" class="screensaver-weather__icon" />
     <div class="screensaver-weather__info">
       <div class="screensaver-weather__temp">
-        {{ temperatureValue }}<span class="screensaver-weather__unit">{{ temperatureUnit }}</span>
+        {{ temperatureDisplay }}<span class="screensaver-weather__unit">{{ unit }}</span>
       </div>
       <div class="screensaver-weather__condition">{{ condition }}</div>
     </div>
@@ -16,35 +16,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useHomeAssistantStore } from '../../stores/home-assistant';
 import { useScreensaverStore } from '../../stores/screensaver';
 import { useScreensaverContext } from '../../composables/useScreensaverContext';
-import { getWeatherIcon, formatWeatherState } from '../../utils/weatherIcons';
+import { useWeatherEntity } from '../../composables/useWeatherEntity';
 import type { OverlayMode, ScreensaverOverlayConfig } from '../../types/screensaver';
 
 // No compact mode: shown full.
 const props = defineProps<{ config: ScreensaverOverlayConfig; mode: OverlayMode }>();
 
-const haStore = useHomeAssistantStore();
 const screensaverStore = useScreensaverStore();
 const context = useScreensaverContext();
 
-const entityId = computed(() => props.config.entity ?? screensaverStore.weatherEntity);
-const entity = computed(() => (entityId.value ? (haStore.states[entityId.value] ?? null) : null));
-
-const temperatureValue = computed(() => {
-  const temp = entity.value?.attributes.temperature as number | undefined;
-  return temp != null ? `${Math.round(temp)}` : '';
-});
-
-const temperatureUnit = computed(() => {
-  return (entity.value?.attributes.temperature_unit as string | undefined) ?? '°F';
-});
-
-const condition = computed(() => formatWeatherState(entity.value?.state ?? ''));
-
-const weatherIcon = computed(() => getWeatherIcon(entity.value?.state ?? ''));
+const { entity, temperatureDisplay, unit, condition, icon } = useWeatherEntity(
+  () => props.config.entity ?? screensaverStore.weatherEntity,
+);
 </script>
 
 <style lang="scss" scoped>

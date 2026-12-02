@@ -40,22 +40,25 @@ registerWidgetDefaults('weather', { width: 2, height: 4 });
 import { computed } from 'vue';
 import BaseWidget from '../components/BaseWidget.vue';
 import { useWidget } from '../composables/useWidget';
-import { useHomeAssistantStore } from '../stores/home-assistant';
-import { useWeatherForecast } from '../composables/useWeatherForecast';
+import { useWeatherEntity } from '../composables/useWeatherEntity';
 import { getWidgetDefaults } from '../utils/widgetRegistry';
-import { getWeatherIcon, formatWeatherState } from '../utils/weatherIcons';
-import { WeatherEntityFeature } from '../types/weather';
-import type { ForecastType } from '../types/weather';
 import type { Widget } from '../types/widgets';
 
 const props = defineProps<{ widget: Widget }>();
 
 const { title, backgroundStyle, stateBadge } = useWidget(() => props.widget);
 
-const haStore = useHomeAssistantStore();
-const entity = computed(() => {
-  const id = props.widget.entity;
-  return id ? (haStore.states[id] ?? null) : null;
+const {
+  temperatureDisplay: tempValue,
+  unit: tempUnit,
+  condition,
+  icon: weatherIcon,
+  details: attributes,
+  todayHigh,
+  todayLow,
+} = useWeatherEntity(() => props.widget.entity, {
+  daily: true,
+  details: ['humidity', 'wind', 'precipitation'],
 });
 
 const layout = computed(() => {
@@ -65,71 +68,6 @@ const layout = computed(() => {
   if (w <= 3 && h <= 3) return 'compact';
   if (h >= 4) return 'vertical'; // 2x4 or taller
   return 'wide'; // 4x2 or wider
-});
-
-const tempValue = computed(() => {
-  const t = entity.value?.attributes.temperature as number | undefined;
-  return t != null ? Math.round(t).toString() : '—';
-});
-
-const tempUnit = computed(() => {
-  return (entity.value?.attributes.temperature_unit as string | undefined) ?? '°F';
-});
-
-const condition = computed(() => formatWeatherState(entity.value?.state ?? ''));
-
-const weatherIcon = computed(() => getWeatherIcon(entity.value?.state ?? ''));
-
-const preferredForecastType = computed<ForecastType | null>(() => {
-  const sf = entity.value?.attributes.supported_features;
-  if (sf == null) return null;
-  if (sf & WeatherEntityFeature.FORECAST_DAILY) return 'daily';
-  if (sf & WeatherEntityFeature.FORECAST_TWICE_DAILY) return 'twice_daily';
-  return null;
-});
-
-const { forecasts } = useWeatherForecast(
-  () => props.widget.entity,
-  () => preferredForecastType.value,
-);
-
-const todayHigh = computed<number | null>(() => {
-  if (!forecasts.value?.length) return null;
-  if (preferredForecastType.value === 'twice_daily') {
-    const daytime = forecasts.value.find((f) => f.is_daytime !== false);
-    return daytime?.temperature ?? null;
-  }
-  return forecasts.value[0]?.temperature ?? null;
-});
-
-const todayLow = computed<number | null>(() => {
-  if (!forecasts.value?.length) return null;
-  if (preferredForecastType.value === 'twice_daily') {
-    const nighttime = forecasts.value.find((f) => f.is_daytime === false);
-    return nighttime?.temperature ?? null;
-  }
-  return forecasts.value[0]?.templow ?? null;
-});
-
-const attributes = computed(() => {
-  const a = entity.value?.attributes;
-  if (!a) return [];
-  const result: { key: string; icon: string; value: string }[] = [];
-  if (a.humidity != null)
-    result.push({ key: 'humidity', icon: 'mdi-water-percent', value: `${a.humidity}%` });
-  if (a.wind_speed != null)
-    result.push({
-      key: 'wind',
-      icon: 'mdi-weather-windy',
-      value: `${a.wind_speed} ${a.wind_speed_unit ?? ''}`,
-    });
-  if (a.precipitation != null)
-    result.push({
-      key: 'precip',
-      icon: 'mdi-umbrella',
-      value: `${a.precipitation} ${a.precipitation_unit ?? ''}`,
-    });
-  return result;
 });
 </script>
 

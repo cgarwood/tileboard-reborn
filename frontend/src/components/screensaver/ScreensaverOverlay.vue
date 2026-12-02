@@ -96,14 +96,12 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useScreensaverStore } from '../../stores/screensaver';
 import { useHomeAssistantStore } from '../../stores/home-assistant';
-import { useWeatherForecast } from '../../composables/useWeatherForecast';
+import { useWeatherEntity } from '../../composables/useWeatherEntity';
 import { useCalendar } from '../../composables/useCalendar';
 import { useCalendarStore } from '../../stores/calendar';
 import { calendarColor, calendarName } from '../../utils/calendarEvents';
 import { useMinuteClock } from '../../composables/useMinuteClock';
 import { localDateStr } from '../../utils/formatters';
-import { WeatherEntityFeature } from '../../types/weather';
-import type { ForecastType } from '../../types/weather';
 import type { CalendarEvent } from '../../types/calendar';
 import type { OverlayMode, OverlayRegion, OverlayRequests, Slide } from '../../types/screensaver';
 import ScreensaverImageSlide from './ScreensaverImageSlide.vue';
@@ -319,34 +317,12 @@ onMounted(() => {
 
 onUnmounted(() => regionObserver?.disconnect());
 
-// --- Weather entity capability detection ---
+// --- Weather ---
+// Forecasts are subscribed here rather than in the slides, to avoid per-slide churn.
 
-const weatherEntity = computed(() =>
-  store.weatherEntity ? (haStore.states[store.weatherEntity] ?? null) : null,
-);
-
-const supportedFeatures = computed(() => weatherEntity.value?.attributes.supported_features ?? 0);
-
-const supportsHourly = computed(
-  () => !!(supportedFeatures.value & WeatherEntityFeature.FORECAST_HOURLY),
-);
-
-const dailyForecastType = computed<ForecastType | null>(() => {
-  if (supportedFeatures.value & WeatherEntityFeature.FORECAST_DAILY) return 'daily';
-  if (supportedFeatures.value & WeatherEntityFeature.FORECAST_TWICE_DAILY) return 'twice_daily';
-  return null;
-});
-
-// --- Forecast subscriptions (managed at overlay level to avoid per-slide churn) ---
-
-const { forecasts: hourlyForecasts } = useWeatherForecast(
-  () => (supportsHourly.value ? (store.weatherEntity ?? undefined) : undefined),
-  () => 'hourly',
-);
-
-const { forecasts: dailyForecasts } = useWeatherForecast(
-  () => store.weatherEntity ?? undefined,
-  () => dailyForecastType.value,
+const { supportsHourly, dailyForecastType, hourlyForecasts, dailyForecasts } = useWeatherEntity(
+  () => store.weatherEntity,
+  { daily: true, hourly: true },
 );
 
 // --- Calendar subscriptions and event filtering ---
