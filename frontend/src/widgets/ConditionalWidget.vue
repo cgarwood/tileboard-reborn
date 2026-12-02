@@ -5,7 +5,7 @@ registerWidgetDefaults('conditional', { width: 2, height: 2 });
 
 <script setup lang="ts">
 import { computed, type CSSProperties } from 'vue';
-import WidgetRenderer from '../components/WidgetRenderer.vue';
+import { rendererFor } from '../components/widgetMap';
 import { useHomeAssistantStore } from '../stores/home-assistant';
 import { sizeWithCaseGrid, useWidgetGrid, WIDGET_GRID_GAP } from '../composables/useWidgetGrid';
 import { activeCaseIndex, conditionalCase } from '../utils/conditionalWidget';
@@ -40,7 +40,7 @@ const gridStyle = computed<CSSProperties>(() => {
 <template>
   <div class="widget-conditional" :style="gridStyle">
     <div v-for="item in items" :key="`${active.key}-${item.index}`" :style="item.style">
-      <WidgetRenderer :widget="item.widget" />
+      <component :is="rendererFor(item.widget)" :widget="item.widget" />
     </div>
   </div>
 </template>

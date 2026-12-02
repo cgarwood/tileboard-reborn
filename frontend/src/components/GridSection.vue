@@ -5,7 +5,7 @@
     </div>
     <div :style="columnStyle">
       <div v-for="item in items" :key="item.index" :style="item.style">
-        <WidgetRenderer :widget="item.widget" />
+        <component :is="rendererFor(item.widget)" :widget="item.widget" />
       </div>
     </div>
   </div>
@@ -13,7 +13,7 @@
 
 <script setup lang="ts">
 import { computed, type CSSProperties } from 'vue';
-import WidgetRenderer from './WidgetRenderer.vue';
+import { rendererFor } from './widgetMap';
 import { useVisibility } from '../composables/useVisibility';
 import { useWidgetGrid, WIDGET_GRID_GAP } from '../composables/useWidgetGrid';
 import type { Section } from '../types/sections';

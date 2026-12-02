@@ -1,4 +1,8 @@
 import type { Component } from 'vue';
+import type { Widget } from '../types/widgets';
+// A circular import (WidgetRenderer reads WIDGET_MAP), which is fine: neither module uses the other
+// until render time.
+import WidgetRenderer from './WidgetRenderer.vue';
 import SpacerWidget from '../widgets/SpacerWidget.vue';
 import SensorWidget from '../widgets/SensorWidget.vue';
 import SwitchWidget from '../widgets/SwitchWidget.vue';
@@ -45,3 +49,13 @@ export const WIDGET_MAP: Record<string, Component> = {
   hero: HeroWidget,
   media_player: MediaPlayerWidget,
 };
+
+/**
+ * The component to render a widget with. Built-ins render directly; custom and unknown types go
+ * through WidgetRenderer, which waits for module resources and catches custom widget errors.
+ * Skipping it for built-ins saves a component, its computeds, a watcher and an error hook per
+ * widget.
+ */
+export function rendererFor(widget: Widget): Component {
+  return WIDGET_MAP[widget.type] ?? WidgetRenderer;
+}

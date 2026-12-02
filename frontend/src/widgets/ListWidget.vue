@@ -2,11 +2,11 @@
   <BaseWidget :widget="widget" :style="backgroundStyle">
     <q-card-section class="widget-body q-pa-none list-widget">
       <div class="list-widget__scroll-wrap">
-        <q-scroll-area class="list-widget__scroll">
-          <q-list dense class="list-widget__list">
+        <div class="list-widget__scroll">
+          <div class="list-widget__list">
             <ListItem v-for="(item, idx) in items" :key="idx" :item="item" />
-          </q-list>
-        </q-scroll-area>
+          </div>
+        </div>
       </div>
 
       <div class="label-group">
@@ -58,16 +58,17 @@ const items = computed<ListItemConfig[]>(
     position: relative;
   }
 
+  // Native scrolling instead of q-scroll-area. Like q-scroll-area, the scrollbar takes no space.
+  // The mask stays: the widget's background can be an image, which a gradient overlay can't match.
   &__scroll {
     height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
     mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
 
-    :deep(.q-scrollarea__bar--h) {
+    &::-webkit-scrollbar {
       display: none;
-    }
-
-    :deep(.q-scrollarea__content) {
-      max-width: 100%;
     }
   }
 

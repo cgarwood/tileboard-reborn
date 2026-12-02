@@ -66,10 +66,9 @@
             :icon="hvacModeIcon(m)"
             :color="mode === m ? 'white' : 'grey-6'"
             size="sm"
+            :aria-label="climateLabel(m)"
             @click.stop="withUnlock(() => setHvacMode(m))"
-          >
-            <q-tooltip>{{ climateLabel(m) }}</q-tooltip>
-          </q-btn>
+          />
         </div>
 
         <div v-if="features.fan_mode && fanModes.length" class="climate-widget__fan">
@@ -82,10 +81,9 @@
             :icon="fanModeIcon(m)"
             :color="fanMode === m ? 'white' : 'grey-6'"
             size="sm"
+            :aria-label="climateLabel(m)"
             @click.stop="withUnlock(() => setFanMode(m))"
-          >
-            <q-tooltip>{{ climateLabel(m) }}</q-tooltip>
-          </q-btn>
+          />
         </div>
       </div>
 

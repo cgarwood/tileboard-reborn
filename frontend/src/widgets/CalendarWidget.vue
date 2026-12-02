@@ -2,38 +2,33 @@
   <BaseWidget :widget="widget" :style="backgroundStyle">
     <q-card-section class="widget-body q-pa-none cal-widget">
       <!-- Event list -->
+      <!-- Plain elements styled like Quasar's dense q-list, not q-item/q-item-section/q-item-label:
+           those are 6 components per event, and the list can hold dozens of events. -->
       <div class="cal-widget__scroll-wrap">
-        <q-scroll-area class="cal-widget__scroll">
-          <q-list dense class="cal-widget__list">
+        <div class="cal-widget__scroll">
+          <div class="cal-widget__list">
             <template v-if="sortedEvents.length">
-              <q-item
+              <div
                 v-for="item in sortedEvents"
                 :key="item.key"
-                clickable
                 class="cal-widget__item"
                 @click.stop="openDetail(item)"
               >
                 <div class="cal-widget__color-bar" :style="{ background: item.color }" />
-                <q-item-section>
-                  <q-item-label class="cal-widget__event-title ellipsis">
-                    {{ item.event.summary }}
-                  </q-item-label>
-                  <q-item-label caption class="cal-widget__event-time">
-                    {{ formatEventTime(item.event) }}
-                  </q-item-label>
-                </q-item-section>
-                <q-item-section v-if="item.calendarName" side class="cal-widget__cal-name">
-                  <q-item-label caption>{{ item.calendarName }}</q-item-label>
-                </q-item-section>
-              </q-item>
+                <div class="cal-widget__main">
+                  <div class="cal-widget__event-title ellipsis">{{ item.event.summary }}</div>
+                  <div class="cal-widget__event-time">{{ item.timeText }}</div>
+                </div>
+                <div v-if="item.calendarName" class="cal-widget__cal-name">
+                  <div class="cal-widget__caption">{{ item.calendarName }}</div>
+                </div>
+              </div>
             </template>
-            <q-item v-else>
-              <q-item-section>
-                <q-item-label caption class="text-center q-py-md">No upcoming events</q-item-label>
-              </q-item-section>
-            </q-item>
-          </q-list>
-        </q-scroll-area>
+            <div v-else class="cal-widget__empty">
+              <div class="cal-widget__caption">No upcoming events</div>
+            </div>
+          </div>
+        </div>
 
         <div class="cal-widget__fade" />
       </div>
@@ -71,7 +66,7 @@ import type { CalendarEntry, CalendarEvent } from '../types/calendar';
 import { shortDateFormat, timeFormat } from '../utils/formatters';
 import { collectCalendarEvents, isAllDay, type CalendarItem } from '../utils/calendarEvents';
 
-type EventItem = CalendarItem & { key: string };
+type EventItem = CalendarItem & { key: string; timeText: string };
 
 const props = defineProps<{ widget: Widget }>();
 
@@ -87,15 +82,20 @@ const calendarStore = useCalendar(entries.value);
 // Re-evaluate once a minute so ended events drop off and "Today" labels roll over.
 const clock = useMinuteClock();
 
-// Events that haven't ended, soonest first.
+// Events that haven't ended, soonest first, with their time text formatted once here rather than
+// in the template on every render.
 const sortedEvents = computed<EventItem[]>(() => {
-  const now = clock.value.getTime();
+  const now = clock.value;
   return collectCalendarEvents(
     entries.value,
     calendarStore.events,
     haStore.states,
-    (item) => !(item.end < now),
-  ).map((item) => ({ ...item, key: `${item.entity}-${item.event.summary}-${item.event.start}` }));
+    (item) => !(item.end < now.getTime()),
+  ).map((item) => ({
+    ...item,
+    key: `${item.entity}-${item.event.summary}-${item.event.start}`,
+    timeText: formatEventTime(item.event, now),
+  }));
 });
 
 const selectedItem = ref<EventItem | null>(null);
@@ -104,13 +104,12 @@ function openDetail(item: EventItem) {
   selectedItem.value = item;
 }
 
-function formatEventTime(event: CalendarEvent): string {
+function formatEventTime(event: CalendarEvent, today: Date): string {
   if (isAllDay(event)) {
     const d = new Date(event.start + 'T00:00:00');
     return shortDateFormat.format(d) + ' · All day';
   }
   const start = new Date(event.start);
-  const today = new Date();
   const isToday = start.toDateString() === today.toDateString();
   const datePart = isToday ? 'Today' : shortDateFormat.format(start);
   return `${datePart} · ${timeFormat.format(start)}–${timeFormat.format(new Date(event.end))}`;
@@ -136,10 +135,14 @@ function formatEventTime(event: CalendarEvent): string {
     position: relative;
   }
 
+  // Native scrolling instead of q-scroll-area. Like q-scroll-area, the scrollbar takes no space.
   &__scroll {
     height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
 
-    :deep(.q-scrollarea__bar--h) {
+    &::-webkit-scrollbar {
       display: none;
     }
   }
@@ -168,9 +171,49 @@ function formatEventTime(event: CalendarEvent): string {
     flex-shrink: 0;
   }
 
+  // The rows below reproduce the computed styles of the dense q-item/q-item-section/q-item-label
+  // markup they replaced, so the list looks the same.
   &__item {
-    padding-left: 0;
+    position: relative;
+    display: flex;
+    flex-wrap: nowrap;
+    padding: 2px 16px 2px 0;
     min-height: 48px;
+    cursor: pointer;
+  }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 10000 1 0%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  &__main > * {
+    max-width: 100%;
+    line-height: 1.2em;
+  }
+
+  &__empty {
+    display: flex;
+    padding: 2px 16px;
+    min-height: 32px;
+
+    .cal-widget__caption {
+      flex: 1;
+      padding: 16px 0;
+      text-align: center;
+    }
+  }
+
+  // Quasar's caption label (light-theme grey, as before)
+  &__caption {
+    font-size: 0.75rem;
+    line-height: 1.2em;
+    letter-spacing: 0.03333em;
+    color: rgba(0, 0, 0, 0.54);
   }
 
   &__color-bar {
@@ -187,12 +230,22 @@ function formatEventTime(event: CalendarEvent): string {
   }
 
   &__event-time {
+    margin-top: 4px;
     font-size: 0.72rem;
+    letter-spacing: 0.03333em;
     opacity: 0.6;
-    color: #fff !important;
+    color: #fff;
   }
 
   &__cal-name {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    flex: 0 1 auto;
+    padding-left: 16px;
+    color: #757575;
+    line-height: 1.5;
     font-size: 0.7rem;
     opacity: 0.45;
     text-transform: capitalize;

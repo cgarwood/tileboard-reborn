@@ -51,7 +51,7 @@
       </button>
     </div>
 
-    <q-separator style="opacity: 0.1" />
+    <div class="li-separator" />
   </div>
 </template>
 
@@ -273,6 +273,13 @@ function presetColors(preset: ColorPreset): { background: string; color: string 
 </script>
 
 <style lang="scss" scoped>
+// Same as the q-separator it replaced (Quasar's separator colour at 10% opacity)
+.li-separator {
+  height: 1px;
+  background: rgba(0, 0, 0, 0.12);
+  opacity: 0.1;
+}
+
 .li-row {
   display: flex;
   align-items: center;

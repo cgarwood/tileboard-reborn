@@ -14,7 +14,7 @@
       </div>
 
       <div v-if="sideWidget" class="widget-hero__side widget-hero__side--widget">
-        <WidgetRenderer :widget="sideWidget" />
+        <component :is="rendererFor(sideWidget)" :widget="sideWidget" />
       </div>
       <div v-else-if="sideStat" class="widget-hero__side">
         <q-icon v-if="sideStat.icon" :name="sideStat.icon" class="widget-hero__side-icon" />
@@ -55,7 +55,7 @@ registerWidgetDefaults('hero', { width: 8, height: 3 });
 <script setup lang="ts">
 import { computed, type CSSProperties } from 'vue';
 import BaseWidget from '../components/BaseWidget.vue';
-import WidgetRenderer from '../components/WidgetRenderer.vue';
+import { rendererFor } from '../components/widgetMap';
 import { useWidget } from '../composables/useWidget';
 import { useRestriction } from '../composables/useRestriction';
 import { normalizeActions, useActionExecutor } from '../composables/useActionExecutor';
