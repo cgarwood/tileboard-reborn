@@ -101,9 +101,7 @@ watch(
       if (config.screensaver) {
         void screensaverStore.initialize(config.screensaver);
       }
-      if (config.weather_alerts) {
-        weatherAlertsStore.initialize(config.weather_alerts);
-      }
+      weatherAlertsStore.initialize(config.weather_alerts);
       if (config.sendspin) {
         void sendspinStore.initialize(config.sendspin);
       }

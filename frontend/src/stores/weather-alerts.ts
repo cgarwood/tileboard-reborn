@@ -1,5 +1,5 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
-import { ref, watch } from 'vue';
+import { ref, watch, type WatchHandle } from 'vue';
 import type { WeatherAlertConfig } from '../types/config';
 import type { WeatherAlert } from '../types/weather-alerts';
 import { useHomeAssistantStore } from './home-assistant';
@@ -7,16 +7,33 @@ import { useHomeAssistantStore } from './home-assistant';
 export const useWeatherAlertsStore = defineStore('weatherAlerts', () => {
   const alerts = ref<WeatherAlert[]>([]);
 
-  function initialize(config: WeatherAlertConfig) {
+  let stopWatch: WatchHandle | null = null;
+  let lastJson = '[]';
+
+  // Called on every config load. Replaces the previous watcher, so reloads don't stack them, and
+  // clears the alerts when the new config has no weather_alerts.
+  function initialize(config: WeatherAlertConfig | undefined) {
+    stopWatch?.();
+    stopWatch = null;
+    if (!config) {
+      setAlerts([]);
+      return;
+    }
     const haStore = useHomeAssistantStore();
-    watch(
-      () => haStore.states[config.entity],
-      (entity) => {
-        const raw = (entity?.attributes.alerts ?? []) as HaAlert[];
-        alerts.value = raw.map(haAlertToAlert);
-      },
+    stopWatch = watch(
+      () => haStore.states[config.entity]?.attributes.alerts as HaAlert[] | undefined,
+      (raw) => setAlerts((raw ?? []).map(haAlertToAlert)),
       { immediate: true },
     );
+  }
+
+  // Only replace the array when the alerts actually changed: the sensor's attributes object is new
+  // on every update, and a new array resets the footer carousel to the first alert.
+  function setAlerts(next: WeatherAlert[]) {
+    const json = JSON.stringify(next);
+    if (json === lastJson) return;
+    lastJson = json;
+    alerts.value = next;
   }
 
   const weatherAlertIconMap: Record<string, string> = {
