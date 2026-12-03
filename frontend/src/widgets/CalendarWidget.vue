@@ -208,12 +208,10 @@ function formatEventTime(event: CalendarEvent, today: Date): string {
     }
   }
 
-  // Quasar's caption label (light-theme grey, as before)
   &__caption {
     font-size: 0.75rem;
     line-height: 1.2em;
     letter-spacing: 0.03333em;
-    color: rgba(0, 0, 0, 0.54);
   }
 
   &__color-bar {
@@ -244,10 +242,10 @@ function formatEventTime(event: CalendarEvent, today: Date): string {
     justify-content: center;
     flex: 0 1 auto;
     padding-left: 16px;
-    color: #757575;
+    color: #fff;
     line-height: 1.5;
     font-size: 0.7rem;
-    opacity: 0.45;
+    opacity: 0.6;
     text-transform: capitalize;
     max-width: 80px;
     white-space: nowrap;
