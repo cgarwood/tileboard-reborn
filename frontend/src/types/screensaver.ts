@@ -43,6 +43,11 @@ export type SlideText = string | Record<string, string>;
 
 /** A user-defined slide: the built-in card layout, or the author's own `html` + `css`. */
 export interface CustomSlideConfig {
+  /**
+   * A slide registered by a module resource. Its component gets this config and draws the slide;
+   * the text and `html`/`css` options don't apply.
+   */
+  type?: string;
   /** Entity that `state`/`attributes` and state maps resolve against. The slide is hidden while it's unavailable. */
   entity?: string;
   /** Small uppercase label at the top, e.g. "Joke of the Day". */

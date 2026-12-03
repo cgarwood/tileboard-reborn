@@ -92,7 +92,7 @@ function onHold() {
   const cfg = props.widget.more_info;
   if (cfg?.disabled) return;
   const targetEntity = cfg?.entity_id ?? props.widget.entity;
-  if (!targetEntity) return;
+  if (!targetEntity && !cfg?.type) return;
   withUnlock(() => openMoreInfo(cfg?.entity_id));
 }
 </script>

@@ -34,3 +34,5 @@ restrictions:
       # Message to display in the confirmation dialog.
       message: Are you sure you want to perform this action?
 ```
+
+Custom widgets get restrictions too. See [Restrictions in custom widgets](resources.md#restrictions).

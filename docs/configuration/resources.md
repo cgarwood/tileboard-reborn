@@ -1,6 +1,6 @@
 # Resources
 
-`resources` loads extra stylesheets and scripts into the dashboard. Use stylesheets to add custom fonts, for example in a [custom screensaver slide](screensaver.md#custom-html), or to theme the dashboard with your own CSS. Use scripts to add [custom widgets](#custom-widgets).
+`resources` loads extra stylesheets and scripts into the dashboard. Use stylesheets to add custom fonts, for example in a [custom screensaver slide](screensaver.md#custom-html), or to theme the dashboard with your own CSS. Use scripts to add [custom widgets](#custom-widgets), [more-info views](#custom-more-info-views) and [screensaver slides](#custom-screensaver-slides).
 
 ```yaml
 resources:
@@ -18,7 +18,7 @@ resources:
 
 Stylesheets load after the dashboard's own styles, in the order listed, so your rules override the defaults. When you reload the config, changes to the list apply straight away. Stylesheets that are still listed stay loaded, and ones you remove are taken away. If a file fails to load, the dashboard carries on without it and lists a warning in the [Issues](issues.md) dialog.
 
-Modules are JavaScript files that add [custom widgets](#custom-widgets). Unlike stylesheets, a module can't be unloaded: when you remove one from the list, or edit the file, reload the page for the change to take effect.
+Modules are JavaScript files that add [custom widgets](#custom-widgets), more-info views and screensaver slides. Unlike stylesheets, a module can't be unloaded: when you remove one from the list, or edit the file, reload the page for the change to take effect.
 
 ## Hosting files on the TileBoard server
 
@@ -211,12 +211,130 @@ Modules load in the order listed, each after the previous one finishes, so a mod
 
 If a module fails to load, or a custom widget throws an error while it starts up, the error is listed in the [Issues](issues.md) dialog and the widget shows a "Custom widget error" card.
 
+### Restrictions
+
+`BaseWidget` already asks for a [restriction](restrictions.md)'s PIN or confirmation before running `tap_action` and `hold_action`, and shows the lock badge. Controls of your own inside the widget, such as a button that calls a service, should ask too. `useRestriction(() => widget)` gives you `isLocked` (a computed ref) and `withUnlock(fn)`, which runs `fn` straight away when the widget isn't locked, and otherwise after the PIN or confirmation:
+
+```js
+const { vue, components, useRestriction, useHomeAssistantStore, registerWidget } = window.tileboard;
+const { h } = vue;
+const { BaseWidget, QBtn } = components;
+
+registerWidget('feeder', {
+  props: { widget: { type: Object, required: true } },
+  setup(props) {
+    const ha = useHomeAssistantStore();
+    const { withUnlock } = useRestriction(() => props.widget);
+    const feed = (event) => {
+      event.stopPropagation(); // don't also run the card's tap_action
+      withUnlock(() => ha.callService('button', 'press', { entity_id: props.widget.entity }));
+    };
+    return () =>
+      h(BaseWidget, { widget: props.widget }, () =>
+        h(QBtn, { label: 'Feed', icon: 'mdi-fish', onClick: feed }),
+      );
+  },
+});
+```
+
+```yaml
+- type: feeder
+  entity: button.fish_feeder
+  restriction: child-lock
+```
+
+The restriction comes from the widget's `restriction` option. To use one from somewhere else, pass any object with a `restriction` key: `useRestriction(() => ({ restriction: 'child-lock' }))`.
+
+## Custom more-info views
+
+`registerMoreInfo(name, component, options)` adds a view to the [more-info dialog](more-info.md). The dialog shows it for widgets with `more_info.type: <name>`, and for every entity of the `domains` listed in `options`, in place of the built-in view:
+
+```js
+const { vue, components, useHomeAssistantStore, registerMoreInfo } = window.tileboard;
+const { h, computed } = vue;
+const { QBtn } = components;
+
+registerMoreInfo(
+  'vacuum',
+  {
+    props: { entityId: String, widget: Object, config: Object },
+    setup(props) {
+      const ha = useHomeAssistantStore();
+      const entity = computed(() => ha.states[props.entityId]);
+      const call = (service) => ha.callService('vacuum', service, { entity_id: props.entityId });
+      return () =>
+        h('div', { class: 'vacuum-more-info' }, [
+          h('div', `Battery: ${entity.value?.attributes.battery_level ?? '?'}%`),
+          h(QBtn, { label: 'Start', onClick: () => call('start') }),
+          h(QBtn, { label: 'Dock', onClick: () => call('return_to_base') }),
+        ]);
+    },
+  },
+  { domains: ['vacuum'] },
+);
+```
+
+The component gets these props:
+
+| Prop | Description |
+|---|---|
+| `entityId` | The entity the dialog is for, or `null` when a widget without an entity opened it. |
+| `widget` | The config of the widget that opened the dialog, or `undefined` (for example when a [`more_info` action](actions.md) names another entity). |
+| `config` | The widget's `more_info` options, including any keys of your own. |
+
+The dialog draws the header (title, subtitle, close button) and a scrolling area under it. Your component fills that area.
+
+| Option | Description |
+|---|---|
+| `domains` | Entity domains, such as `vacuum`, that show this view by default. Built-in domains (`light`, `climate`, ...) can be taken over too. A widget's `more_info.type` still wins. |
+| `wide` | `true` makes the dialog wider in landscape (820px instead of 480px), as for media players. |
+
+Names follow the same rules as widget types. The built-in view names (`light`, `climate`, `number`, `weather`, `media_player`, `sensor`) can't be used. While modules load, a dialog asking for a view nobody has registered yet shows a spinner. If the view throws an error while it starts up, the dialog shows an error message and the error is listed in Issues.
+
+## Custom screensaver slides
+
+`registerSlide(name, component)` adds a slide type for [`custom_slides`](screensaver.md#slides-from-modules) entries with `type: <name>`:
+
+```js
+const { vue, useHomeAssistantStore, registerSlide } = window.tileboard;
+const { h, computed } = vue;
+
+registerSlide('solar-flow', {
+  props: { config: Object, active: Boolean },
+  emits: ['update:requested-overlays'],
+  setup(props) {
+    const ha = useHomeAssistantStore();
+    const power = computed(() => ha.states[props.config.entity]?.state ?? '?');
+    return () =>
+      h('div', { class: 'solar-flow' }, [
+        h('div', { class: 'solar-flow__value' }, `${power.value} W`),
+        h('div', { class: 'solar-flow__label' }, 'Solar'),
+      ]);
+  },
+});
+```
+
+| Prop | Description |
+|---|---|
+| `config` | The `custom_slides` entry, including any keys of your own. |
+| `active` | `true` while the slide is the one on screen. Neighbouring slides are mounted ahead of time, so use it to start animations or polling only when the slide shows. |
+
+The slide fills the screen, over the same dark gradient and `background` image as the other custom slides. The image URL is in the CSS variable `--slide-bg`, for a backdrop of your own. Keep content clear of the clock and other overlays with the [overlay CSS variables](screensaver.md#custom-html), such as `padding-bottom: var(--screensaver-inset-bottom)`.
+
+To ask for overlay modes from what the slide shows (say, a compact clock when there's a lot to fit), emit `update:requested-overlays` with requests like `{ clock: 'compact' }`. They work like the built-in slides' own requests: they can only shrink an overlay, and the entry's `overlays` option overrides them. For a fixed request, use `overlays` in the config instead.
+
+Tapping a slide closes the screensaver. For a control that shouldn't, call `event.stopPropagation()` in its handler.
+
+If the slide throws an error while it starts up, it's left blank and the error is listed in Issues.
+
 Modules from another server must be served with CORS headers. Files under `/local/` already are.
 
 ### `window.tileboard`
 
 | Member | Description |
 |---|---|
+| `registerMoreInfo(name, component, options)` | Adds a more-info view. See [Custom more-info views](#custom-more-info-views). |
+| `registerSlide(name, component)` | Adds a screensaver slide type. See [Custom screensaver slides](#custom-screensaver-slides). |
 | `registerWidget(type, component, grid)` | Adds a widget type. `type` uses lowercase letters, digits, `_` and `-`, and starts with a letter. Built-in types can't be replaced. `grid` is the default size, `{ width, height }` in grid cells (both default to 2). Returns `false`, and lists a warning in Issues, if the type wasn't added. Registering the same custom type again replaces it. |
 | `vue` | The dashboard's Vue (`h`, `ref`, `computed`, `watch`, `defineComponent`, ...). |
 | `components` | `BaseWidget`, plus the Quasar components `QBtn`, `QCardSection`, `QIcon`, `QSlider`, `QSpinner` and `QToggle`. Icons use [Material Design Icons](https://pictogrammers.com/library/mdi/) names (`mdi-*`). |
@@ -225,8 +343,9 @@ Modules from another server must be served with CORS headers. Files under `/loca
 | `useHomeAssistantStore()` | The Home Assistant connection. `states` (all entities by id), `connected`, `entitiesLoaded`, and `callService(domain, service, data)`. |
 | `useActionExecutor()` | `executeActions(actions)` runs [actions](actions.md), in any form `tap_action` accepts. |
 | `useMoreInfoStore()` | `open(entityId, widget)` opens the more-info dialog. |
+| `useRestriction(() => widget)` | `isLocked` and `withUnlock(fn)` for the widget's [restriction](#restrictions). |
 | `formatEntityState(entity)` | An entity's state worded for display, as the built-in widgets show it. |
 | `useMinuteClock()` | A ref holding the current time, updated once a minute. |
 | `apiVersion` | `1`. Raised only if something is removed or changed incompatibly. |
 
-Call `useWidget`, the stores and `useMinuteClock` inside your component's `setup`.
+Call `useWidget`, `useRestriction`, the stores and `useMinuteClock` inside your component's `setup`.

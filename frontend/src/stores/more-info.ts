@@ -20,10 +20,13 @@ export const useMoreInfoStore = defineStore('moreInfo', () => {
   const target = shallowRef<MoreInfoTarget | null>(null);
   let nextId = 1;
 
-  /** Opens the dialog. Does nothing when there's no entity to show. */
+  /**
+   * Opens the dialog. Does nothing when there's nothing to show: no entity, and no custom
+   * `more_info.type` view (which may not need one).
+   */
   function open(entityId?: string, widget?: Widget) {
     const resolved = entityId ?? widget?.more_info?.entity_id ?? widget?.entity;
-    if (!resolved) return;
+    if (!resolved && !widget?.more_info?.type) return;
     target.value = { id: nextId++, entityId, widget };
   }
 

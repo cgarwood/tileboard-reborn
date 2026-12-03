@@ -53,6 +53,13 @@
             :date="menuStates[slide.index]!.date"
             :menu="menuStates[slide.index]!.menu!"
           />
+          <ScreensaverComponentSlide
+            v-else-if="slide.type === 'custom' && customContents[slide.index]?.value?.type"
+            :type="customContents[slide.index]!.value!.type!"
+            :config="customConfigs[slide.index]!"
+            :active="index === currentSlide"
+            @update:requested-overlays="(r) => setSlideRequests(index, slide, r)"
+          />
           <ScreensaverCustomSlide
             v-else-if="slide.type === 'custom' && customContents[slide.index]?.value"
             :content="customContents[slide.index]!.value!"
@@ -111,6 +118,7 @@ import ScreensaverDailyForecastSlide from './ScreensaverDailyForecastSlide.vue';
 import ScreensaverCalendarSlide from './ScreensaverCalendarSlide.vue';
 import ScreensaverMenuSlide from './ScreensaverMenuSlide.vue';
 import ScreensaverCustomSlide from './ScreensaverCustomSlide.vue';
+import ScreensaverComponentSlide from './ScreensaverComponentSlide.vue';
 import ScreensaverNowPlayingSlide from './ScreensaverNowPlayingSlide.vue';
 import { useMenu } from '../../composables/useMenu';
 import { useCustomSlide } from '../../composables/useCustomSlide';

@@ -83,6 +83,7 @@ Each `custom_slides` entry adds a slide you design yourself, for things like a j
 
 | Property | Description |
 |---|---|
+| `type` | A slide added by a module resource. See [Slides from modules](#slides-from-modules). |
 | `entity` | Entity that `state`, `attributes` and state maps refer to. While it is `unavailable` or `unknown`, the slide is left out. |
 | `header` | Small uppercase label at the top, e.g. `Joke of the Day` |
 | `icon` | MDI icon (`mdi-...`), shown large above the text and as a faint watermark |
@@ -166,6 +167,23 @@ The screensaver measures the clock, weather and alerts drawn over the slides and
 | `--screensaver-inset-top` / `--screensaver-inset-bottom` | The overlays centred at the top / bottom edge (the clock is at the bottom) |
 | `--screensaver-corner-top` / `--screensaver-corner-bottom` | The taller of the two corners on that edge (weather and alerts are in the top corners) |
 | `--screensaver-inset-left` / `--screensaver-inset-right` | The overlays at the middle of the left / right edge |
+
+### Slides from modules
+
+A [module resource](resources.md#custom-screensaver-slides) can add slide types of its own. Set `type` to the name it registered, along with any options the slide reads:
+
+```yaml
+screensaver:
+  custom_slides:
+    - type: solar-flow
+      entity: sensor.solar_power
+      duration: 20
+      overlays: { clock: compact }
+      # options for the slide itself
+      battery: sensor.battery_level
+```
+
+The slide draws everything itself, so `header`, `icon`, `title`, `text`, `footer`, `html` and `css` don't apply. `entity`, `visibility`, `background`, `duration`, `overlays` and `class` work as they do for other custom slides. The slide is left out while its type isn't registered. If no module registers it, a warning is listed in the [Issues](issues.md) dialog.
 
 ## Overlays
 

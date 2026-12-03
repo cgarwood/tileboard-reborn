@@ -2,7 +2,7 @@
   <q-dialog v-model="dialogOpen" @hide="emit('hide')">
     <q-card
       class="more-info-dialog"
-      :class="{ 'more-info-dialog--wide': contentType === 'media_player' }"
+      :class="{ 'more-info-dialog--wide': contentType === 'media_player' || customView?.wide }"
     >
       <div class="more-info-dialog__header" :style="headerBgStyle">
         <div class="more-info-dialog__header-text">
@@ -13,7 +13,28 @@
       </div>
 
       <div class="more-info-dialog__content">
-        <MoreInfoLight v-if="contentType === 'light'" :entity-id="entityId!" />
+        <div v-if="contentType === 'pending'" class="more-info-dialog__pending">
+          <q-spinner size="32px" />
+        </div>
+        <CustomBoundary
+          v-else-if="contentType === 'custom' && customView"
+          :key="customName"
+          :label="`More-info view ${customName}`"
+        >
+          <component
+            :is="customView.component"
+            :entity-id="entityId"
+            :widget="showsOtherEntity ? undefined : widget"
+            :config="moreInfoConfig"
+          />
+          <template #fallback>
+            <div class="more-info-dialog__error">
+              <q-icon name="mdi-alert-circle-outline" size="22px" />
+              <div>Custom more-info view error</div>
+            </div>
+          </template>
+        </CustomBoundary>
+        <MoreInfoLight v-else-if="contentType === 'light'" :entity-id="entityId!" />
         <MoreInfoClimate v-else-if="contentType === 'climate'" :entity-id="entityId!" />
         <MoreInfoNumber v-else-if="contentType === 'number'" :entity-id="entityId!" />
         <MoreInfoWeather v-else-if="contentType === 'weather'" :entity-id="entityId!" />
@@ -38,9 +59,20 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useHomeAssistantStore } from '../../stores/home-assistant';
+import { useIssuesStore } from '../../stores/issues';
+import {
+  getCustomMoreInfo,
+  getCustomMoreInfoForDomain,
+  waitingForModules,
+} from '../../utils/widgetRegistry';
+import CustomBoundary from '../CustomBoundary.vue';
 import { makeResolveCtx, resolveWidgetProp } from '../../utils/resolveWidgetProp';
 import type { Widget } from '../../types/widgets';
-import type { MoreInfoConfig } from '../../types/more-info';
+import {
+  BUILT_IN_MORE_INFO_VIEWS,
+  type BuiltInMoreInfoView,
+  type MoreInfoConfig,
+} from '../../types/more-info';
 import MoreInfoSensor from './MoreInfoSensor.vue';
 import MoreInfoLight from './MoreInfoLight.vue';
 import MoreInfoNumber from './MoreInfoNumber.vue';
@@ -114,23 +146,60 @@ const headerBgStyle = computed(() => {
   return resolved ? { background: resolved } : undefined;
 });
 
-const contentType = computed(() => {
-  const domain = entityId.value?.split('.')[0] ?? '';
+function domainView(domain: string): BuiltInMoreInfoView {
   switch (domain) {
     case 'light':
-      return 'light';
     case 'climate':
-      return 'climate';
+    case 'weather':
+    case 'media_player':
+      return domain;
     case 'number':
     case 'input_number':
       return 'number';
-    case 'weather':
-      return 'weather';
-    case 'media_player':
-      return 'media_player';
     default:
       return 'sensor';
   }
+}
+
+function isBuiltInView(name: string): name is BuiltInMoreInfoView {
+  return (BUILT_IN_MORE_INFO_VIEWS as readonly string[]).includes(name);
+}
+
+/**
+ * The view to show: `more_info.type` (a built-in or custom view), else a custom view registered
+ * for the entity's domain, else the domain's built-in view. A custom `type` nobody has registered
+ * waits while module resources load, then falls back to the domain's view.
+ */
+const resolvedView = computed<
+  { kind: 'builtin'; name: BuiltInMoreInfoView } | { kind: 'custom'; name: string } | 'pending'
+>(() => {
+  const domain = entityId.value?.split('.')[0] ?? '';
+  const type = moreInfoConfig.value.type;
+  if (typeof type === 'string' && type) {
+    // Built-in views need an entity; without one the sensor view shows the placeholder
+    if (isBuiltInView(type)) return { kind: 'builtin', name: entityId.value ? type : 'sensor' };
+    if (getCustomMoreInfo(type)) return { kind: 'custom', name: type };
+    if (waitingForModules.value) return 'pending';
+    useIssuesStore().report('config', `Unknown more-info view "${type}"`, { level: 'warning' });
+  }
+  const forDomain = getCustomMoreInfoForDomain(domain);
+  if (forDomain && getCustomMoreInfo(forDomain)) return { kind: 'custom', name: forDomain };
+  return { kind: 'builtin', name: domainView(domain) };
+});
+
+const customName = computed(() =>
+  typeof resolvedView.value === 'object' && resolvedView.value.kind === 'custom'
+    ? resolvedView.value.name
+    : '',
+);
+const customView = computed(() =>
+  customName.value ? getCustomMoreInfo(customName.value) : undefined,
+);
+
+const contentType = computed(() => {
+  const view = resolvedView.value;
+  if (view === 'pending') return 'pending';
+  return view.kind === 'custom' ? 'custom' : view.name;
 });
 </script>
 
@@ -174,6 +243,16 @@ const contentType = computed(() => {
   &__content {
     max-height: 70vh;
     overflow-y: auto;
+  }
+
+  &__pending,
+  &__error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 32px 16px;
+    opacity: 0.8;
   }
 }
 
