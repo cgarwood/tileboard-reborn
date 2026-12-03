@@ -249,6 +249,7 @@ onUnmounted(() => observer?.disconnect());
   }
 
   &__item {
+    flex-shrink: 0;
     display: flex;
     align-items: stretch;
     gap: 16px;
@@ -281,6 +282,7 @@ onUnmounted(() => observer?.disconnect());
   }
 
   &__title {
+    flex-shrink: 0;
     font-size: 1.05rem;
     font-weight: 500;
     white-space: nowrap;
