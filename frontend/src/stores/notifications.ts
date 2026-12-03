@@ -171,10 +171,15 @@ export const useNotificationsStore = defineStore('notifications', () => {
     return targets.some((t) => mine.includes(t));
   }
 
-  /** Takes notifications matching `pred` out of the banner and critical queues. */
+  /**
+   * Takes notifications matching `pred` out of the banner and critical queues. A queue is only
+   * replaced when something matched, so the once-a-minute `removeExpired` check doesn't
+   * re-run the computeds that read them.
+   */
   function unqueue(pred: (n: TileboardNotification) => boolean) {
-    bannerQueue.value = bannerQueue.value.filter((n) => !pred(n));
-    criticalQueue.value = criticalQueue.value.filter((n) => !pred(n));
+    for (const queue of [bannerQueue, criticalQueue]) {
+      if (queue.value.some(pred)) queue.value = queue.value.filter((n) => !pred(n));
+    }
   }
 
   /** Handles a `notify` tileboard event. Returns false if it was ignored. */
